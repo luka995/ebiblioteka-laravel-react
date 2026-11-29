@@ -5,9 +5,9 @@ namespace App\Jobs;
 use App\DTOs\BookImportRowDataDTO;
 use App\DTOs\ExcelImportHeaderMapDTO;
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportFailureStageEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportFailureStageEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Exceptions\BookImportFileException;
 use App\Http\Middleware\SetLocale;
 use App\Models\BookCopy;
@@ -105,7 +105,7 @@ class PrepareBookImportJob implements ShouldQueue
             $this->withLease(function (BookImport $import) use ($header, $counters): void {
                 $counters->update($import);
                 $import->update([
-                    'status' => BookImportStatusEnum::Ready,
+                    'status' => ImportStatusEnum::Ready,
                     'sheet_name' => $header->sheetName,
                     'headers' => $header->headers,
                     'column_map' => $header->columnMap,
@@ -138,7 +138,7 @@ class PrepareBookImportJob implements ShouldQueue
         $this->withLocale($this->locale, fn () => DB::transaction(function (): void {
             $import = BookImport::lockForUpdate()->find($this->bookImportId);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Pending) {
+            if ($import === null || $import->status !== ImportStatusEnum::Pending) {
                 return;
             }
 
@@ -158,7 +158,7 @@ class PrepareBookImportJob implements ShouldQueue
         return DB::transaction(function (): bool {
             $import = BookImport::lockForUpdate()->find($this->bookImportId);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Pending) {
+            if ($import === null || $import->status !== ImportStatusEnum::Pending) {
                 $this->log('info', 'book_import.preparation_skipped');
 
                 return false;
@@ -200,7 +200,7 @@ class PrepareBookImportJob implements ShouldQueue
         return DB::transaction(function () use ($callback): bool {
             $import = BookImport::lockForUpdate()->find($this->bookImportId);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Pending
+            if ($import === null || $import->status !== ImportStatusEnum::Pending
                 || $import->processing_token !== $this->token || ! $import->lease_expires_at?->isFuture()) {
                 $this->log('warning', 'book_import.lease_lost');
 
@@ -264,8 +264,8 @@ class PrepareBookImportJob implements ShouldQueue
             'isbn' => $this->searchValue($row->payload['isbn'] ?? null, 32),
             'title' => $this->searchValue($row->payload['title'] ?? null, 255),
             'inventory_number' => $this->searchValue($inventory, 32),
-            'status' => $failure === null ? BookImportRowStatusEnum::Pending->value : BookImportRowStatusEnum::Failed->value,
-            'failure_stage' => $failure === null ? null : BookImportFailureStageEnum::Preparation->value,
+            'status' => $failure === null ? ImportRowStatusEnum::Pending->value : ImportRowStatusEnum::Failed->value,
+            'failure_stage' => $failure === null ? null : ImportFailureStageEnum::Preparation->value,
             'failure_code' => $failure?->value,
             'failure_message' => $message,
             'created_at' => $now,
@@ -296,13 +296,13 @@ class PrepareBookImportJob implements ShouldQueue
             foreach ($chunk as &$record) {
                 if ($record['failure_code'] === null && $record['inventory_number'] !== null
                     && isset($existing[(int) $record['inventory_number']])) {
-                    $record['status'] = BookImportRowStatusEnum::Failed->value;
-                    $record['failure_stage'] = BookImportFailureStageEnum::Preparation->value;
+                    $record['status'] = ImportRowStatusEnum::Failed->value;
+                    $record['failure_stage'] = ImportFailureStageEnum::Preparation->value;
                     $record['failure_code'] = BookImportFailureEnum::DuplicateInventoryNumber->value;
                     $record['failure_message'] = BookImportFailureEnum::DuplicateInventoryNumber->getLabel();
                 }
 
-                $failed += $record['status'] === BookImportRowStatusEnum::Failed->value ? 1 : 0;
+                $failed += $record['status'] === ImportRowStatusEnum::Failed->value ? 1 : 0;
             }
             unset($record);
 
@@ -322,7 +322,7 @@ class PrepareBookImportJob implements ShouldQueue
     {
         $import->rows()->delete();
         $import->update([
-            'status' => BookImportStatusEnum::Failed,
+            'status' => ImportStatusEnum::Failed,
             'failure_code' => $failure,
             'failure_message' => $failure->getLabel(),
             'total_rows' => 0,

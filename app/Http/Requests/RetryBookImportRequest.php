@@ -2,12 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportRowStatusEnum;
 
 class RetryBookImportRequest extends BookImportSelectionRequest
 {
     protected function selectableStatus(): string
     {
-        return BookImportRowStatusEnum::Failed->value;
+        return ImportRowStatusEnum::Failed->value;
     }
 }

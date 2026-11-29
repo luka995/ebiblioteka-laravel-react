@@ -28,7 +28,9 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // Polje se zove `email` zbog kompatibilnosti API-ja, ali prima
+            // i email adresu i korisničko ime.
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
             'turnstile_token' => ['required', 'string'],
         ];
@@ -43,15 +45,38 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+        $identifier = trim((string) $this->input('email'));
+        $password = (string) $this->input('password');
+        $remember = $this->boolean('remember');
+        $attempts = [];
 
-            throw ValidationException::withMessages([
-                'email' => __('auth.failed'),
-            ]);
+        // Korisničko ime ne može da sadrži @, pa je dovoljno da po tom
+        // znaku razlikujemo email od korisničkog imena.
+        if (str_contains($identifier, '@')) {
+            $attempts[] = ['email' => $identifier, 'password' => $password];
+
+            $lower = Str::lower($identifier);
+
+            if ($lower !== $identifier) {
+                $attempts[] = ['email' => $lower, 'password' => $password];
+            }
+        } else {
+            $attempts[] = ['username' => $identifier, 'password' => $password];
         }
 
-        RateLimiter::clear($this->throttleKey());
+        foreach ($attempts as $credentials) {
+            if (Auth::attempt($credentials, $remember)) {
+                RateLimiter::clear($this->throttleKey());
+
+                return;
+            }
+        }
+
+        RateLimiter::hit($this->throttleKey());
+
+        throw ValidationException::withMessages([
+            'email' => __('auth.failed'),
+        ]);
     }
 
     /**
@@ -82,6 +107,6 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->input('email')).'|'.$this->ip());
+        return Str::transliterate(Str::lower(trim((string) $this->input('email'))).'|'.$this->ip());
     }
 }

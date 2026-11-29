@@ -4,8 +4,8 @@ namespace App\Services\BookImports;
 
 use App\DTOs\Queries\BookImportRowListQueryDTO;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\BookImport;
 use App\Services\DatabaseExceptionService;
@@ -35,7 +35,7 @@ class BookImportRetryService
 
         return $this->retrySelected($import, $mode, function (BookImport $lockedImport) use ($rowIds): array {
             $selected = $lockedImport->rows()->whereIn('id', $rowIds)
-                ->where('status', BookImportRowStatusEnum::Failed)
+                ->where('status', ImportRowStatusEnum::Failed)
                 ->lockForUpdate()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
             if (count($selected) !== count($rowIds)) {
@@ -57,7 +57,7 @@ class BookImportRetryService
             fn (BookImport $lockedImport): array => $this->rows->matchingIds(
                 $filters,
                 $lockedImport,
-                BookImportRowStatusEnum::Failed->value,
+                ImportRowStatusEnum::Failed->value,
             ),
         );
     }
@@ -72,10 +72,10 @@ class BookImportRetryService
                 $import = BookImport::lockForUpdate()->findOrFail($import->id);
 
                 if (! in_array($import->status, [
-                    BookImportStatusEnum::Ready,
-                    BookImportStatusEnum::Completed,
-                    BookImportStatusEnum::CompletedWithErrors,
-                    BookImportStatusEnum::Failed,
+                    ImportStatusEnum::Ready,
+                    ImportStatusEnum::Completed,
+                    ImportStatusEnum::CompletedWithErrors,
+                    ImportStatusEnum::Failed,
                 ], true)) {
                     abort(409, __('book_imports.errors.import_busy'));
                 }
@@ -87,7 +87,7 @@ class BookImportRetryService
                 }
 
                 $import->rows()->whereIn('id', $rowIds)->update([
-                    'status' => BookImportRowStatusEnum::Pending,
+                    'status' => ImportRowStatusEnum::Pending,
                     'failure_stage' => null,
                     'failure_code' => null,
                     'failure_message' => null,
@@ -102,7 +102,7 @@ class BookImportRetryService
                 ]);
 
                 $import->update([
-                    'status' => BookImportStatusEnum::Processing,
+                    'status' => ImportStatusEnum::Processing,
                     'finished_at' => null,
                     'failure_code' => null,
                     'failure_message' => null,

@@ -331,7 +331,7 @@ export function UsersPage() {
                     </Link>
                     {item.username ? <p className="text-xs text-muted-foreground">@{item.username}</p> : null}
                   </TableCell>
-                  <TableCell className="px-4 text-muted-foreground">{item.email}</TableCell>
+                  <TableCell className="px-4 text-muted-foreground">{item.email ?? '—'}</TableCell>
                   <TableCell className="px-4">
                     <Badge className="border-transparent bg-brand-soft text-brand">{item.role_label ?? '—'}</Badge>
                   </TableCell>
@@ -456,7 +456,7 @@ export function UsersPage() {
           mode={membershipMode}
           onClose={() => setMembershipUser(null)}
           onSuccess={(message) => {
-            toast.success(message, { description: membershipUser.email })
+            toast.success(message, { description: membershipUser.email ?? membershipUser.name })
             void usersQuery.refetch()
           }}
         />

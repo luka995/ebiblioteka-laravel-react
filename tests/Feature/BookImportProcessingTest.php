@@ -3,8 +3,8 @@
 use App\DTOs\IsbnLookupResultDTO;
 use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Enums\IsbnLookupStatusEnum;
 use App\Exceptions\BookImportLeaseLostException;
 use App\Jobs\PrepareBookImportJob;
@@ -34,7 +34,7 @@ function processingImport(array $attributes = []): BookImport
     return BookImport::create([
         'library_id' => Library::factory()->create()->id,
         'original_filename' => 'books.xlsx', 'file_path' => 'not-read.xlsx', 'file_size' => 10,
-        'status' => BookImportStatusEnum::Ready,
+        'status' => ImportStatusEnum::Ready,
         'headers' => ['ISBN', 'Title'], 'column_map' => ['isbn' => 0, 'title' => 1],
         ...$attributes,
     ]);
@@ -94,7 +94,7 @@ test('selected rows merge COBISS fields individually and snapshot actual persist
     $row->refresh();
     $copy = $row->bookCopy;
 
-    expect($row->status)->toBe(BookImportRowStatusEnum::Imported)
+    expect($row->status)->toBe(ImportRowStatusEnum::Imported)
         ->and($row->raw_payload)->toBe($raw)
         ->and($row->book->name)->toBe('COBISS title')
         ->and($row->book->authors->pluck('name')->all())->toBe(['COBISS author'])
@@ -116,8 +116,8 @@ test('selected rows merge COBISS fields individually and snapshot actual persist
         ->and($row->lookup_diagnostics['invalid_fields'])->toBe(['cover_url'])
         ->and($row->attempts)->toBe(1)->and($row->completed_attempts)->toBe(1)
         ->and($untouched->fresh()->attempts)->toBe(0)
-        ->and($untouched->fresh()->status)->toBe(BookImportRowStatusEnum::Pending)
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::Ready)
+        ->and($untouched->fresh()->status)->toBe(ImportRowStatusEnum::Pending)
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->fresh()->processed_rows)->toBe(1);
 });
 
@@ -241,7 +241,7 @@ test('missing invalid or duplicate manual inventory fails without consuming a nu
     processSelected($import, [$row]);
     expect($row->fresh()->failure_code)->toBe($failure)
         ->and($row->fresh()->completed_attempts)->toBe(1)
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::CompletedWithErrors)
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::CompletedWithErrors)
         ->and(BookInventorySequence::where('library_id', $import->library_id)->value('last_number'))->toBe(0)
         ->and(BookCopy::withTrashed()->count())->toBe(1);
     Http::assertNothingSent();
@@ -270,7 +270,7 @@ test('copy failure rolls back new book authors categories and sequence without p
         ->and(Book::count())->toBe(1)->and(Author::count())->toBe(0)->and(Category::count())->toBe(0)
         ->and(BookInventorySequence::where('library_id', $import->library_id)->value('last_number'))->toBe(0);
     $processor->process($import->id, $good->id, $token);
-    expect($good->fresh()->status)->toBe(BookImportRowStatusEnum::Imported)
+    expect($good->fresh()->status)->toBe(ImportRowStatusEnum::Imported)
         ->and($good->fresh()->bookCopy->order_number)->toBe('701')
         ->and(Author::count())->toBe(1)->and(Category::count())->toBe(2);
 });
@@ -294,7 +294,7 @@ test('duplicate jobs and imported rows never allocate a second copy', function (
     app()->call([new ProcessBookImportJob($import->id), 'handle']);
     expect(BookCopy::count())->toBe(1)->and($row->fresh()->attempts)->toBe(1)
         ->and($import->fresh()->completed_attempts)->toBe(1)
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::Completed);
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::Completed);
 });
 
 test('lease takeover discards stale external metadata and retries interrupted work with honest counters', function () {
@@ -314,11 +314,11 @@ test('lease takeover discards stale external metadata and retries interrupted wo
     app()->instance(IsbnMetadataService::class, $service);
     expect(fn () => app(BookImportRowProcessor::class)->process($import->id, $row->id, $oldToken))
         ->toThrow(BookImportLeaseLostException::class);
-    expect(BookCopy::count())->toBe(0)->and($row->fresh()->status)->toBe(BookImportRowStatusEnum::Pending)
+    expect(BookCopy::count())->toBe(0)->and($row->fresh()->status)->toBe(ImportRowStatusEnum::Pending)
         ->and($row->fresh()->attempts)->toBe(1)->and($row->fresh()->completed_attempts)->toBe(0);
     processingMetadata();
     app(BookImportRowProcessor::class)->process($import->id, $row->id, $newToken);
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Imported)
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Imported)
         ->and($row->fresh()->attempts)->toBe(2)->and($row->fresh()->completed_attempts)->toBe(1);
 });
 
@@ -329,19 +329,19 @@ test('processing self-dispatches bounded batches instead of one job per row', fu
     $rows = array_map(fn () => processingRow($import), range(1, 5));
     app(BookImportStartService::class)->start($import, array_map(fn ($row) => $row->id, $rows));
     app()->call([new ProcessBookImportJob($import->id), 'handle']);
-    expect(BookCopy::count())->toBe(2)->and($import->fresh()->status)->toBe(BookImportStatusEnum::Processing)
+    expect(BookCopy::count())->toBe(2)->and($import->fresh()->status)->toBe(ImportStatusEnum::Processing)
         ->and($import->fresh()->processing_token)->toBeNull();
     app()->call([new ProcessBookImportJob($import->id), 'handle']);
     app()->call([new ProcessBookImportJob($import->id), 'handle']);
     expect(BookCopy::count())->toBe(5)->and($import->fresh()->processed_rows)->toBe(5)
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::Completed);
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::Completed);
     Queue::assertPushed(ProcessBookImportJob::class, 3);
 });
 
 test('start rejects empty foreign failed duplicate and non-ready selections atomically', function () {
     $import = processingImport();
     $row = processingRow($import);
-    $failed = processingRow($import, [], ['status' => BookImportRowStatusEnum::Failed]);
+    $failed = processingRow($import, [], ['status' => ImportRowStatusEnum::Failed]);
     $foreign = processingRow(processingImport());
     $start = app(BookImportStartService::class);
 
@@ -361,12 +361,12 @@ test('failed callback never overwrites a live owner and does not invent attempts
     $started = processingRow($import);
     app(BookImportStartService::class)->start($import, [$unstarted->id, $started->id]);
     app(BookImportLeaseService::class)->claim($import->id, BookImportModeEnum::IsbnCheck);
-    $started->update(['status' => BookImportRowStatusEnum::Processing, 'attempts' => 1]);
+    $started->update(['status' => ImportRowStatusEnum::Processing, 'attempts' => 1]);
     (new ProcessBookImportJob($import->id))->failed(new RuntimeException('worker failed'));
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Processing);
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Processing);
     $import->update(['lease_expires_at' => now()->subSecond()]);
     (new ProcessBookImportJob($import->id))->failed(new RuntimeException('worker failed'));
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Failed)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
         ->and($import->fresh()->failed_rows)->toBe(2)
         ->and($import->fresh()->completed_attempts)->toBe(1)
         ->and($unstarted->fresh()->attempts)->toBe(0)->and($unstarted->fresh()->completed_attempts)->toBe(0)
@@ -374,22 +374,22 @@ test('failed callback never overwrites a live owner and does not invent attempts
 });
 
 test('recovery resumes stale pending and processing imports only once and ignores ready and live leases', function () {
-    $stale = processingImport(['status' => BookImportStatusEnum::Pending, 'updated_at' => now()->subHour()]);
-    $processing = processingImport(['status' => BookImportStatusEnum::Processing, 'lease_expires_at' => now()->subSecond()]);
+    $stale = processingImport(['status' => ImportStatusEnum::Pending, 'updated_at' => now()->subHour()]);
+    $processing = processingImport(['status' => ImportStatusEnum::Processing, 'lease_expires_at' => now()->subSecond()]);
     $row = processingRow($processing, [], [
-        'status' => BookImportRowStatusEnum::Processing, 'attempts' => 1,
+        'status' => ImportRowStatusEnum::Processing, 'attempts' => 1,
         'attempt_mode' => BookImportModeEnum::IsbnCheck, 'processing_requested_at' => now()->subHour(),
     ]);
-    $ready = processingImport(['status' => BookImportStatusEnum::Ready]);
+    $ready = processingImport(['status' => ImportStatusEnum::Ready]);
     DB::table('book_imports')->whereIn('id', [$stale->id, $ready->id])->update(['updated_at' => now()->subHour()]);
-    processingImport(['status' => BookImportStatusEnum::Processing, 'lease_expires_at' => now()->addMinute()]);
-    $recent = processingImport(['status' => BookImportStatusEnum::Processing]);
+    processingImport(['status' => ImportStatusEnum::Processing, 'lease_expires_at' => now()->addMinute()]);
+    $recent = processingImport(['status' => ImportStatusEnum::Processing]);
     DB::table('book_imports')->where('id', $recent->id)->update(['created_at' => now()->subDay()]);
     $this->artisan('book-imports:recover')->expectsOutput('Recovered 2 import(s).')->assertSuccessful();
     $this->artisan('book-imports:recover')->expectsOutput('Recovered 0 import(s).')->assertSuccessful();
     Queue::assertPushed(PrepareBookImportJob::class, 1);
     Queue::assertPushed(ProcessBookImportJob::class, 1);
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Processing)
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Processing)
         ->and($processing->fresh()->processing_token)->toBeNull();
 });
 
@@ -406,7 +406,7 @@ test('ISBN missing invalid not found and lookup failure never silently import Ex
     $row = processingRow($import, ['isbn' => $isbn]);
     processSelected($import, [$row]);
     expect($row->fresh()->failure_code)->toBe($failure)
-        ->and($row->fresh()->status)->toBe(BookImportRowStatusEnum::Failed)
+        ->and($row->fresh()->status)->toBe(ImportRowStatusEnum::Failed)
         ->and(Book::count())->toBe(0)->and(BookCopy::count())->toBe(0)
         ->and($import->fresh()->failed_rows)->toBe(1)
         ->and($import->fresh()->completed_attempts)->toBe(1);
@@ -452,7 +452,7 @@ test('actual queued ISBN processing performs HTTP outside the row transactions a
     Queue::fakeExcept([ProcessBookImportJob::class]);
     dispatch($job->onConnection('sync'));
     expect($levels)->toBe([$baseline, $baseline]);
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Imported);
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Imported);
     expect($row->fresh()->book->name)->toBe('Real lookup')->and(app()->getLocale())->toBe('en');
     Http::assertSentCount(2);
 });
@@ -490,17 +490,17 @@ test('job-level exceptions release the lease for retry or fail only outstanding 
     expect($import->fresh()->processing_token)->toBeNull()
         ->and($selected->fresh()->attempts)->toBe(0)
         ->and($selected->fresh()->completed_attempts)->toBe(0)
-        ->and($unselected->fresh()->status)->toBe(BookImportRowStatusEnum::Pending);
+        ->and($unselected->fresh()->status)->toBe(ImportRowStatusEnum::Pending);
 
     if ($tries === 1) {
-        expect($import->fresh()->status)->toBe(BookImportStatusEnum::Failed)
+        expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
             ->and($selected->fresh()->failure_code)->toBe(BookImportFailureEnum::JobFailed);
     } else {
-        expect($import->fresh()->status)->toBe(BookImportStatusEnum::Processing)
-            ->and($selected->fresh()->status)->toBe(BookImportRowStatusEnum::Pending);
+        expect($import->fresh()->status)->toBe(ImportStatusEnum::Processing)
+            ->and($selected->fresh()->status)->toBe(ImportRowStatusEnum::Pending);
         app()->forgetInstance(BookImportRowProcessor::class);
         app()->call([new ProcessBookImportJob($import->id), 'handle']);
-        expect($selected->fresh()->status)->toBe(BookImportRowStatusEnum::Imported);
+        expect($selected->fresh()->status)->toBe(ImportRowStatusEnum::Imported);
     }
 })->with([1, 3]);
 
@@ -543,7 +543,7 @@ test('ten thousand rows finish in bounded batches and reuse a confirmed COBISS n
             app()->call([new ProcessBookImportJob($import->id), 'handle']);
         }
 
-        expect($import->fresh()->status)->toBe(BookImportStatusEnum::CompletedWithErrors)
+        expect($import->fresh()->status)->toBe(ImportStatusEnum::CompletedWithErrors)
             ->and($import->fresh()->processed_rows)->toBe(10000)
             ->and($import->fresh()->failed_rows)->toBe(10000)
             ->and($import->fresh()->completed_attempts)->toBe(10000)

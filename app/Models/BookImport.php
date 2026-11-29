@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportStatusEnum;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,7 +41,7 @@ class BookImport extends Model
     protected function casts(): array
     {
         return [
-            'status' => BookImportStatusEnum::class,
+            'status' => ImportStatusEnum::class,
             'failure_code' => BookImportFailureEnum::class,
             'file_size' => 'integer',
             'has_inventory_column' => 'boolean',

@@ -19,7 +19,7 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 pest()->extend(TestCase::class)
-    ->in('Unit/TurnstileServiceTest.php');
+    ->in('Unit/TurnstileServiceTest.php', 'Unit/UserImportMapperTest.php');
 
 /*
 |--------------------------------------------------------------------------

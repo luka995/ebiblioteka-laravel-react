@@ -112,7 +112,7 @@ export function UsersMobileList({
                   </Badge>
                 }
               />
-              <ListItemField label={t('users.columns.email')} value={item.email} />
+              <ListItemField label={t('users.columns.email')} value={item.email ?? '—'} />
               <ListItemField
                 label={t('users.columns.libraries')}
                 value={item.libraries?.map((library) => `${library.name} (${library.role_label})`).join(', ')}

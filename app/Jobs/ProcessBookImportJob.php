@@ -3,10 +3,10 @@
 namespace App\Jobs;
 
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportFailureStageEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportFailureStageEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Exceptions\BookImportLeaseLostException;
 use App\Http\Middleware\SetLocale;
 use App\Models\BookImport;
@@ -63,7 +63,7 @@ class ProcessBookImportJob implements ShouldQueue
                         : 'book_imports.standard_batch_size'
                 );
                 $ids = BookImport::findOrFail($this->bookImportId)->rows()
-                    ->where('status', BookImportRowStatusEnum::Pending)
+                    ->where('status', ImportRowStatusEnum::Pending)
                     ->where('attempt_mode', $this->mode)->whereNotNull('processing_requested_at')
                     ->orderBy('row_number')->limit($batchSize)->pluck('id');
 
@@ -84,7 +84,7 @@ class ProcessBookImportJob implements ShouldQueue
                         'status' => $import->status->value,
                     ]);
 
-                    if ($import->status === BookImportStatusEnum::Processing) {
+                    if ($import->status === ImportStatusEnum::Processing) {
                         self::dispatch($import->id, $this->mode)->afterCommit();
                     }
                 });
@@ -120,7 +120,7 @@ class ProcessBookImportJob implements ShouldQueue
         $this->withLocale($this->locale, fn () => DB::transaction(function (): void {
             $import = BookImport::lockForUpdate()->find($this->bookImportId);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Processing) {
+            if ($import === null || $import->status !== ImportStatusEnum::Processing) {
                 return;
             }
 
@@ -138,10 +138,10 @@ class ProcessBookImportJob implements ShouldQueue
     private function markFailed(BookImport $import, BookImportCounterService $counters): void
     {
         $import->rows()->whereNotNull('processing_requested_at')
-            ->whereIn('status', [BookImportRowStatusEnum::Pending, BookImportRowStatusEnum::Processing])
+            ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])
             ->update([
-                'status' => BookImportRowStatusEnum::Failed,
-                'failure_stage' => BookImportFailureStageEnum::Processing,
+                'status' => ImportRowStatusEnum::Failed,
+                'failure_stage' => ImportFailureStageEnum::Processing,
                 'failure_code' => BookImportFailureEnum::JobFailed,
                 'failure_message' => BookImportFailureEnum::JobFailed->getLabel(),
                 'completed_attempts' => DB::raw("completed_attempts + CASE WHEN status = 'processing' THEN 1 ELSE 0 END"),
@@ -150,7 +150,7 @@ class ProcessBookImportJob implements ShouldQueue
             ]);
         $counters->update($import);
         $import->update([
-            'status' => BookImportStatusEnum::Failed,
+            'status' => ImportStatusEnum::Failed,
             'failure_code' => BookImportFailureEnum::JobFailed,
             'failure_message' => BookImportFailureEnum::JobFailed->getLabel(),
             'finished_at' => now(),

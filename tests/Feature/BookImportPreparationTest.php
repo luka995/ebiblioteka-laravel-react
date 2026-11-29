@@ -4,8 +4,8 @@ use App\DTOs\ExcelImportHeaderMapDTO;
 use App\DTOs\Queries\BookImportListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Enums\LibraryRole;
 use App\Jobs\PrepareBookImportJob;
 use App\Models\Book;
@@ -336,7 +336,7 @@ test('import query DTO applies library scope, sorting and paginated API uses per
     $library = Library::factory()->create();
     $file = importXlsx([['Naslov']]);
     $imports = collect([1, 9, 3])->map(fn ($total) => stagedBookImport($file, $library, [
-        'status' => BookImportStatusEnum::Completed,
+        'status' => ImportStatusEnum::Completed,
         'total_rows' => $total,
         'created_at' => now()->startOfDay(),
     ]));
@@ -378,7 +378,7 @@ test('preparation streams rows, preserves physical row numbers and never creates
     $import->refresh();
     $rows = $import->rows()->orderBy('row_number')->get();
 
-    expect($import->status)->toBe(BookImportStatusEnum::Ready)
+    expect($import->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->total_rows)->toBe(3)
         ->and($import->processed_rows)->toBe(0)
         ->and($import->completed_attempts)->toBe(0)
@@ -395,7 +395,7 @@ test('preparation streams rows, preserves physical row numbers and never creates
             'num_of_pages' => 100,
         ])
         ->and($rows[1]->raw_payload['price'])->toBe('0.00')
-        ->and($rows[2]->status)->toBe(BookImportRowStatusEnum::Pending)
+        ->and($rows[2]->status)->toBe(ImportRowStatusEnum::Pending)
         ->and($rows[2]->raw_payload['seq_number'])->toBe(12)
         ->and($rows[2]->raw_payload['num_of_pages'])->toBe(5)
         ->and($rows->sum('attempts'))->toBe(0)
@@ -426,7 +426,7 @@ test('supplied inventory is preserved and blank, invalid and normalized duplicat
     prepareImport($import);
     $rows = $import->rows()->orderBy('row_number')->get();
 
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Ready)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->fresh()->has_inventory_column)->toBeTrue()
         ->and($rows->pluck('failure_code')->all())->toBe([
             null,
@@ -461,7 +461,7 @@ test('existing and archived inventory numbers are checked within the library wit
     prepareImport($import);
     $rows = $import->rows()->orderBy('row_number')->get();
     expect($rows[0]->failure_code)->toBe(BookImportFailureEnum::DuplicateInventoryNumber)
-        ->and($rows[1]->status)->toBe(BookImportRowStatusEnum::Pending)
+        ->and($rows[1]->status)->toBe(ImportRowStatusEnum::Pending)
         ->and(BookCopy::withTrashed()->count())->toBe(2)
         ->and($copy->fresh()->trashed())->toBeTrue()
         ->and(BookInventorySequence::pluck('last_number', 'library_id')->all())->toBe($sequences);
@@ -494,7 +494,7 @@ test('empty first worksheet fails even when examples contain book data', functio
     $import = stagedBookImport(importXlsx([['Naslov'], [], ['  ']], [['Naslov'], ['Primer']]));
     prepareImport($import);
 
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Failed)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
         ->and($import->fresh()->failure_code)->toBe(BookImportFailureEnum::NoRows)
         ->and($import->rows()->count())->toBe(0);
 });
@@ -504,7 +504,7 @@ test('exceeding the row limit removes partial staging chunks and releases the ac
     $import = stagedBookImport(importXlsx([['Naslov'], ['1'], ['2'], ['3'], ['4']]));
     prepareImport($import);
 
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Failed)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
         ->and($import->fresh()->failure_code)->toBe(BookImportFailureEnum::TooManyRows)
         ->and($import->fresh()->total_rows)->toBe(0)
         ->and($import->fresh()->processing_token)->toBeNull()
@@ -519,7 +519,7 @@ test('unreadable stored file becomes a localized failed import', function () {
 
     expect($import->fresh()->failure_code)->toBe(BookImportFailureEnum::FileUnreadable)
         ->and($import->fresh()->failure_message)->toBe(BookImportFailureEnum::FileUnreadable->getLabel())
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::Failed);
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::Failed);
 });
 
 test('malformed workbook XML is rejected as a file validation error', function () {
@@ -556,7 +556,7 @@ test('preparation also runs through the actual queue dispatcher', function () {
 
     PrepareBookImportJob::dispatch($import->id)->onConnection('sync');
 
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Ready)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->rows()->sole()->raw_payload['title'])->toBe('Knjiga');
 });
 
@@ -572,12 +572,12 @@ test('duplicate execution and failed callback cannot overwrite a live preparatio
     (new PrepareBookImportJob($import->id))->failed(new RuntimeException('worker failed'));
 
     expect($import->fresh()->processing_token)->toBe($token)
-        ->and($import->fresh()->status)->toBe(BookImportStatusEnum::Pending)
+        ->and($import->fresh()->status)->toBe(ImportStatusEnum::Pending)
         ->and($import->rows()->sole()->id)->toBe($old->id);
 
     $import->update(['lease_expires_at' => now()->subSecond()]);
     prepareImport($import);
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Ready)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->rows()->sole()->id)->not->toBe($old->id)
         ->and($import->rows()->sole()->raw_payload['title'])->toBe('Nova')
         ->and($import->fresh()->total_rows)->toBe(1);
@@ -608,7 +608,7 @@ test('a stale worker cannot insert another chunk or finalize after losing its to
         app(InventoryNumberService::class),
         app(BookImportCounterService::class),
     );
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Pending)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Pending)
         ->and($import->fresh()->processing_token)->toBe($replacement)
         ->and($import->rows()->count())->toBe(2)
         ->and($import->fresh()->total_rows)->toBe(2);
@@ -623,13 +623,13 @@ test('unexpected preparation exceptions are rethrown, retriable and terminally r
     $counters = app(BookImportCounterService::class);
     expect(fn () => (new PrepareBookImportJob($import->id))->handle($reader, $mapper, $numbers, $counters))
         ->toThrow(RuntimeException::class, 'unexpected failure');
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Pending)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Pending)
         ->and($import->fresh()->processing_token)->toBeNull();
 
     $job = new PrepareBookImportJob($import->id);
     $job->tries = 1;
     expect(fn () => $job->handle($reader, $mapper, $numbers, $counters))->toThrow(RuntimeException::class, 'unexpected failure');
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Failed)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
         ->and($import->fresh()->failure_code)->toBe(BookImportFailureEnum::JobFailed);
 });
 
@@ -661,7 +661,7 @@ test('ten thousand rows are prepared in bounded chunks without generating invent
     prepareImport($import);
 
     $growth = memory_get_peak_usage(true) - $before;
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Ready)
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Ready)
         ->and($import->fresh()->total_rows)->toBe(10000)
         ->and($import->rows()->count())->toBe(10000)
         ->and($import->rows()->where('status', 'pending')->count())->toBe(10000)

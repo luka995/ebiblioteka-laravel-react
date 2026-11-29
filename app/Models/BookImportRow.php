@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportFailureStageEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportFailureStageEnum;
+use App\Enums\ImportRowStatusEnum;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -40,8 +40,8 @@ class BookImportRow extends Model
     {
         return [
             'row_number' => 'integer',
-            'status' => BookImportRowStatusEnum::class,
-            'failure_stage' => BookImportFailureStageEnum::class,
+            'status' => ImportRowStatusEnum::class,
+            'failure_stage' => ImportFailureStageEnum::class,
             'failure_code' => BookImportFailureEnum::class,
             'attempt_mode' => BookImportModeEnum::class,
             'raw_payload' => 'array',

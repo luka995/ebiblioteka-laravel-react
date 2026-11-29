@@ -125,7 +125,7 @@ export function UserDetailPage() {
   const target = userQuery.data
 
   const handleMembershipSuccess = async (message: string) => {
-    toast.success(message, { description: target.email })
+    toast.success(message, { description: target.email ?? target.name })
     const result = await userQuery.refetch()
     if (result.error) {
       navigate('/users')
@@ -181,7 +181,7 @@ export function UserDetailPage() {
               <Badge className="border-transparent bg-brand-soft text-brand">{target.role_label}</Badge>
             </div>
             {target.username ? <p className="text-sm text-muted-foreground">@{target.username}</p> : null}
-            <p className="text-sm text-muted-foreground">{target.email}</p>
+            <p className="text-sm text-muted-foreground">{target.email ?? '—'}</p>
 
             <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 font-mono text-xs">{target.bar_code ?? '—'}</span>
@@ -250,7 +250,7 @@ export function UserDetailPage() {
               <dl>
                 <InfoRow label={t('fields.firstName')}>{target.first_name ?? target.name}</InfoRow>
                 <InfoRow label={t('fields.lastName')}>{target.last_name}</InfoRow>
-                <InfoRow label={t('fields.email')}>{target.email}</InfoRow>
+                <InfoRow label={t('fields.email')}>{target.email ?? '—'}</InfoRow>
                 <InfoRow label={t('fields.username')}>{target.username ? `@${target.username}` : null}</InfoRow>
                 <InfoRow label={t('fields.role')}>
                   {target.is_super_admin ? (
@@ -440,7 +440,7 @@ export function UserDetailPage() {
           user={target}
           onClose={() => setEditOpen(false)}
           onSuccess={(email) => {
-            toast.success(t('users.updated'), { description: email })
+            toast.success(t('users.updated'), { description: email || '—' })
             void queryClient.invalidateQueries({ queryKey: ['users'] })
           }}
         />

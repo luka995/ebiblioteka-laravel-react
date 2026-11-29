@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Jobs\PrepareBookImportJob;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\BookImport;
@@ -22,7 +22,7 @@ class RecoverBookImports extends Command
     {
         $count = 0;
         $cutoff = now()->subSeconds((int) config('book_imports.recovery_after_seconds'));
-        BookImport::whereIn('status', [BookImportStatusEnum::Pending, BookImportStatusEnum::Processing])
+        BookImport::whereIn('status', [ImportStatusEnum::Pending, ImportStatusEnum::Processing])
             ->where(fn ($query) => $query->where('lease_expires_at', '<=', now())
                 ->orWhere(fn ($query) => $query->whereNull('lease_expires_at')->where('updated_at', '<=', $cutoff)))
             ->select('id')->chunkById(100, function ($imports) use ($cutoff, &$count): void {
@@ -30,14 +30,14 @@ class RecoverBookImports extends Command
                     $count += DB::transaction(function () use ($candidate, $cutoff): int {
                         $import = BookImport::lockForUpdate()->find($candidate->id);
 
-                        if ($import === null || ! in_array($import->status, [BookImportStatusEnum::Pending, BookImportStatusEnum::Processing], true)
+                        if ($import === null || ! in_array($import->status, [ImportStatusEnum::Pending, ImportStatusEnum::Processing], true)
                             || $import->lease_expires_at?->isFuture()
                             || ($import->lease_expires_at === null && $import->updated_at->isAfter($cutoff))) {
                             return 0;
                         }
 
                         $modes = $import->rows()->whereNotNull('processing_requested_at')
-                            ->whereIn('status', [BookImportRowStatusEnum::Pending, BookImportRowStatusEnum::Processing])
+                            ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])
                             ->distinct()->pluck('attempt_mode');
 
                         if ($modes->count() > 1 || ($modes->isNotEmpty() && $modes->first() === null)) {
@@ -50,7 +50,7 @@ class RecoverBookImports extends Command
                         $mode = $modes->first() ?? BookImportModeEnum::IsbnCheck;
                         $import->forceFill(['processing_token' => null, 'lease_expires_at' => null, 'updated_at' => now()])->save();
 
-                        if ($import->status === BookImportStatusEnum::Pending) {
+                        if ($import->status === ImportStatusEnum::Pending) {
                             PrepareBookImportJob::dispatch($import->id)->afterCommit();
                         } else {
                             ProcessBookImportJob::dispatch($import->id, $mode)->afterCommit();

@@ -25,31 +25,9 @@ return [
         'cannot_delete_imported' => 'An import that already has imported rows cannot be deleted.',
     ],
 
-    'status' => [
-        'pending' => 'Preparing preview',
-        'ready' => 'Ready to import',
-        'processing' => 'Processing',
-        'completed' => 'Completed',
-        'completed_with_errors' => 'Completed with errors',
-        'failed' => 'Failed',
-        'cancelled' => 'Cancelled',
-    ],
-
-    'row_status' => [
-        'pending' => 'Pending',
-        'processing' => 'Processing',
-        'imported' => 'Imported',
-        'failed' => 'Failed',
-    ],
-
     'modes' => [
         'isbn_check' => 'ISBN lookup',
         'excel_direct' => 'Direct Excel import',
-    ],
-
-    'failure_stages' => [
-        'preparation' => 'Preparation',
-        'processing' => 'Import',
     ],
 
     'failures' => [

@@ -32,6 +32,37 @@ test('users can authenticate using the login screen', function () {
     $response->assertNoContent();
 });
 
+test('users can authenticate using their username', function () {
+    allowTurnstile();
+    $user = User::factory()->create(['username' => 'ana.anic']);
+
+    $response = $this->post('/api/v1/auth/login', [
+        'email' => 'ana.anic',
+        'password' => 'password',
+        'turnstile_token' => 'valid-turnstile-token',
+    ], apiStatefulHeaders());
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertNoContent();
+});
+
+test('users without email can authenticate using their username', function () {
+    allowTurnstile();
+    $user = User::factory()->create([
+        'email' => null,
+        'username' => 'marko.markovic',
+    ]);
+
+    $response = $this->post('/api/v1/auth/login', [
+        'email' => 'marko.markovic',
+        'password' => 'password',
+        'turnstile_token' => 'valid-turnstile-token',
+    ], apiStatefulHeaders());
+
+    $this->assertAuthenticatedAs($user);
+    $response->assertNoContent();
+});
+
 test('users can not authenticate with invalid password', function () {
     allowTurnstile();
     $user = User::factory()->create();

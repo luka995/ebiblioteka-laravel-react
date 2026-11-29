@@ -2,12 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportRowStatusEnum;
 
 class StartBookImportRequest extends BookImportSelectionRequest
 {
     protected function selectableStatus(): string
     {
-        return BookImportRowStatusEnum::Pending->value;
+        return ImportRowStatusEnum::Pending->value;
     }
 }

@@ -60,7 +60,9 @@ export function UserFormModal({ open, onClose, onSuccess, user }: UserFormModalP
           .max(255)
           .optional()
           .or(z.literal('')),
-        email: z.string().trim().min(1, t('errors.required')).email(t('errors.emailInvalid')).max(255),
+        email: editing
+          ? z.string().trim().max(255).email(t('errors.emailInvalid')).optional().or(z.literal(''))
+          : z.string().trim().min(1, t('errors.required')).email(t('errors.emailInvalid')).max(255),
         password: editing ? z.string().optional().or(z.literal('')) : z.string().min(8, t('errors.minPassword')),
         jmbg: z.string().trim().regex(/^\d{13}$/, t('errors.jmbgInvalid')).optional().or(z.literal('')),
         address: z.string().trim().max(255).optional().or(z.literal('')),
@@ -148,7 +150,7 @@ export function UserFormModal({ open, onClose, onSuccess, user }: UserFormModalP
       first_name: values.first_name,
       last_name: values.last_name,
       username: values.username || null,
-      email: values.email,
+      email: values.email || null,
       jmbg: values.jmbg || null,
       address: values.address || null,
       city: values.city || null,
@@ -165,7 +167,7 @@ export function UserFormModal({ open, onClose, onSuccess, user }: UserFormModalP
         await api.post(apiPaths.users, payload)
       }
       await queryClient.invalidateQueries({ queryKey: ['users'] })
-      onSuccess(values.email)
+      onSuccess(values.email ?? '')
       onClose()
     } catch (error) {
       if (error instanceof ApiError) {
@@ -244,7 +246,10 @@ export function UserFormModal({ open, onClose, onSuccess, user }: UserFormModalP
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t('fields.email')}</FormLabel>
+                    <FormLabel>
+                      {t('fields.email')}{' '}
+                      {editing ? <span className="font-normal text-muted-foreground">({t('fields.optional')})</span> : null}
+                    </FormLabel>
                     <FormControl>
                       <Input type="email" placeholder={t('fields.email')} {...field} />
                     </FormControl>

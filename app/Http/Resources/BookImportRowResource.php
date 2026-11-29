@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportRowStatusEnum;
 use App\Models\BookImportRow;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,10 +31,10 @@ class BookImportRowResource extends JsonResource
             'isbn' => $this->isbn,
             'title' => $this->title,
             'inventory_number' => $this->inventory_number,
-            'assigned_inventory_number' => $this->status === BookImportRowStatusEnum::Imported
+            'assigned_inventory_number' => $this->status === ImportRowStatusEnum::Imported
                 ? ($this->bookCopy?->order_number ?? $this->resolved_payload['inventory_number'] ?? null)
                 : null,
-            'barcode' => $this->status === BookImportRowStatusEnum::Imported
+            'barcode' => $this->status === ImportRowStatusEnum::Imported
                 ? ($this->bookCopy?->barcode ?? $this->resolved_payload['barcode'] ?? null)
                 : null,
             'failure_stage' => $this->failure_stage?->value,

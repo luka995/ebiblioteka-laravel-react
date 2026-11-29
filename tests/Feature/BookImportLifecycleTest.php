@@ -1,8 +1,8 @@
 <?php
 
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Enums\LibraryRole;
 use App\Models\Book;
 use App\Models\BookCopy;
@@ -30,7 +30,7 @@ function lifecycleImport(Library $library, array $attributes = []): BookImport
         'original_filename' => 'books.xlsx',
         'file_path' => $path,
         'file_size' => 100,
-        'status' => BookImportStatusEnum::Ready,
+        'status' => ImportStatusEnum::Ready,
         ...$attributes,
     ]);
 }
@@ -40,7 +40,7 @@ function lifecycleRow(BookImport $import, array $attributes = []): BookImportRow
     return $import->rows()->create([
         'row_number' => $import->rows()->count() + 15,
         'raw_payload' => ['title' => 'Test title'],
-        'status' => BookImportRowStatusEnum::Pending,
+        'status' => ImportRowStatusEnum::Pending,
         ...$attributes,
     ]);
 }
@@ -59,7 +59,7 @@ test('a ready import without imported rows can be cancelled', function () {
     $this->actingAs($actor)->withSession(['active_library_id' => $library->id])
         ->postJson("/api/v1/book-imports/{$import->id}/cancel")
         ->assertOk()
-        ->assertJsonPath('data.status', BookImportStatusEnum::Cancelled->value)
+        ->assertJsonPath('data.status', ImportStatusEnum::Cancelled->value)
         ->assertJsonPath('data.can.cancel', true)
         ->assertJsonPath('data.can.delete', true);
 
@@ -75,7 +75,7 @@ test('an import with imported rows cannot be cancelled or deleted', function () 
     $copy = BookCopy::factory()->for($library)->for($book)->create();
     $import = lifecycleImport($library, ['imported_rows' => 1]);
     lifecycleRow($import, [
-        'status' => BookImportRowStatusEnum::Imported,
+        'status' => ImportRowStatusEnum::Imported,
         'book_id' => $book->id,
         'book_copy_id' => $copy->id,
         'failure_code' => BookImportFailureEnum::MissingTitle,
@@ -115,7 +115,7 @@ test('a processing import must be cancelled before deletion', function () {
     $library = Library::factory()->create();
     $actor = lifecycleAdmin($library);
     $import = lifecycleImport($library, [
-        'status' => BookImportStatusEnum::Processing,
+        'status' => ImportStatusEnum::Processing,
         'processing_token' => (string) str()->uuid(),
         'lease_expires_at' => now()->addMinute(),
     ]);
@@ -136,7 +136,7 @@ test('a processing import must be cancelled before deletion', function () {
 test('cancelled imports cannot be started again', function () {
     $library = Library::factory()->create();
     $actor = lifecycleAdmin($library);
-    $import = lifecycleImport($library, ['status' => BookImportStatusEnum::Cancelled]);
+    $import = lifecycleImport($library, ['status' => ImportStatusEnum::Cancelled]);
     $row = lifecycleRow($import);
 
     $this->actingAs($actor)->withSession(['active_library_id' => $library->id])

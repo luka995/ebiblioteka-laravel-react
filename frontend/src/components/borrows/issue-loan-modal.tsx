@@ -47,7 +47,7 @@ function userSummaryFromUser(user: User): BorrowUserSummary {
     first_name: user.first_name,
     last_name: user.last_name,
     username: user.username,
-    email: user.email,
+    email: user.email ?? '',
     bar_code: user.bar_code,
     is_member: true,
     active_borrows: 0,

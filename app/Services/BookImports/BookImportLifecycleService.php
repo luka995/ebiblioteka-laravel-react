@@ -2,7 +2,7 @@
 
 namespace App\Services\BookImports;
 
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Models\BookImport;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,9 +22,9 @@ class BookImportLifecycleService
             $import = BookImport::lockForUpdate()->findOrFail($import->id);
 
             if (! in_array($import->status, [
-                BookImportStatusEnum::Pending,
-                BookImportStatusEnum::Ready,
-                BookImportStatusEnum::Processing,
+                ImportStatusEnum::Pending,
+                ImportStatusEnum::Ready,
+                ImportStatusEnum::Processing,
             ], true)) {
                 abort(409, __('book_imports.errors.not_cancellable'));
             }
@@ -32,7 +32,7 @@ class BookImportLifecycleService
             $this->ensureNothingImported($import, 'cannot_cancel_imported');
 
             $import->update([
-                'status' => BookImportStatusEnum::Cancelled,
+                'status' => ImportStatusEnum::Cancelled,
                 'processing_token' => null,
                 'lease_expires_at' => null,
                 'finished_at' => now(),
@@ -55,7 +55,7 @@ class BookImportLifecycleService
         DB::transaction(function () use ($import, &$path): void {
             $import = BookImport::lockForUpdate()->findOrFail($import->id);
 
-            if ($import->status === BookImportStatusEnum::Processing) {
+            if ($import->status === ImportStatusEnum::Processing) {
                 abort(409, __('book_imports.errors.cancel_before_delete'));
             }
 

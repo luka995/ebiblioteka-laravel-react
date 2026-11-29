@@ -2,8 +2,8 @@
 
 namespace App\Services\BookImports;
 
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Models\BookImport;
 use Illuminate\Support\Facades\DB;
 
@@ -70,16 +70,16 @@ class BookImportCounterService
         $this->update($import);
 
         if ($import->rows()->whereNotNull('processing_requested_at')
-            ->whereIn('status', [BookImportRowStatusEnum::Pending, BookImportRowStatusEnum::Processing])->exists()) {
+            ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])->exists()) {
             return;
         }
 
-        $status = $import->rows()->where('status', BookImportRowStatusEnum::Pending)->exists()
-            ? BookImportStatusEnum::Ready
-            : ($import->failed_rows > 0 ? BookImportStatusEnum::CompletedWithErrors : BookImportStatusEnum::Completed);
+        $status = $import->rows()->where('status', ImportRowStatusEnum::Pending)->exists()
+            ? ImportStatusEnum::Ready
+            : ($import->failed_rows > 0 ? ImportStatusEnum::CompletedWithErrors : ImportStatusEnum::Completed);
         $import->update([
             'status' => $status,
-            'finished_at' => $status === BookImportStatusEnum::Ready ? null : now(),
+            'finished_at' => $status === ImportStatusEnum::Ready ? null : now(),
         ]);
     }
 }

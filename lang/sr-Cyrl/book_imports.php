@@ -25,31 +25,9 @@ return [
         'cannot_delete_imported' => 'Увоз који већ има увезене редове не може да се обрише.',
     ],
 
-    'status' => [
-        'pending' => 'Припрема прегледа',
-        'ready' => 'Спремно за увоз',
-        'processing' => 'У обради',
-        'completed' => 'Завршено',
-        'completed_with_errors' => 'Завршено са грешкама',
-        'failed' => 'Неуспешно',
-        'cancelled' => 'Отказано',
-    ],
-
-    'row_status' => [
-        'pending' => 'На чекању',
-        'processing' => 'У обради',
-        'imported' => 'Увезено',
-        'failed' => 'Неуспешно',
-    ],
-
     'modes' => [
         'isbn_check' => 'Провера преко ISBN-а',
         'excel_direct' => 'Директан увоз из Excel-а',
-    ],
-
-    'failure_stages' => [
-        'preparation' => 'Припрема',
-        'processing' => 'Увоз',
     ],
 
     'failures' => [

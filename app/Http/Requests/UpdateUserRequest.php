@@ -36,7 +36,7 @@ class UpdateUserRequest extends FormRequest
                 Rule::unique('users', 'username')->ignore($user),
             ],
             'email' => [
-                'required',
+                'nullable',
                 'string',
                 'lowercase',
                 'email',

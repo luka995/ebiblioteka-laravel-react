@@ -3,8 +3,8 @@
 namespace App\Services\BookImports;
 
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Exceptions\BookImportLeaseLostException;
 use App\Models\BookImport;
 use Closure;
@@ -19,7 +19,7 @@ class BookImportLeaseService
         return DB::transaction(function () use ($id, $mode): ?string {
             $import = BookImport::lockForUpdate()->find($id);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Processing
+            if ($import === null || $import->status !== ImportStatusEnum::Processing
                 || $import->lease_expires_at?->isFuture()) {
                 Log::channel(config('book_imports.log_channel'))->info('book_import.processing_skipped', ['book_import_id' => $id]);
 
@@ -27,7 +27,7 @@ class BookImportLeaseService
             }
 
             if ($import->rows()->whereNotNull('processing_requested_at')
-                ->whereIn('status', [BookImportRowStatusEnum::Pending, BookImportRowStatusEnum::Processing])
+                ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])
                 ->where(fn ($query) => $query->where('attempt_mode', '!=', $mode)->orWhereNull('attempt_mode'))->exists()) {
                 Log::channel(config('book_imports.log_channel'))->warning('book_import.mode_mismatch', ['book_import_id' => $id]);
 
@@ -43,8 +43,8 @@ class BookImportLeaseService
                 'finished_at' => null,
             ]);
             $import->rows()->whereNotNull('processing_requested_at')->where('attempt_mode', $mode)
-                ->where('status', BookImportRowStatusEnum::Processing)
-                ->update(['status' => BookImportRowStatusEnum::Pending]);
+                ->where('status', ImportRowStatusEnum::Processing)
+                ->update(['status' => ImportRowStatusEnum::Pending]);
 
             return $token;
         });
@@ -61,14 +61,14 @@ class BookImportLeaseService
         return DB::transaction(function () use ($id, $token, $callback) {
             $import = BookImport::lockForUpdate()->find($id);
 
-            if ($import === null || $import->status !== BookImportStatusEnum::Processing
+            if ($import === null || $import->status !== ImportStatusEnum::Processing
                 || $import->processing_token !== $token || ! $import->lease_expires_at?->isFuture()) {
                 throw new BookImportLeaseLostException('Book import processing lease is no longer owned.');
             }
 
             $result = $callback($import);
 
-            if ($import->status === BookImportStatusEnum::Processing && $import->processing_token === $token) {
+            if ($import->status === ImportStatusEnum::Processing && $import->processing_token === $token) {
                 $import->update(['lease_expires_at' => now()->addSeconds((int) config('book_imports.lease_seconds'))]);
             }
 

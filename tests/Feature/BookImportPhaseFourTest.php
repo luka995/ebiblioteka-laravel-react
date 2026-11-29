@@ -4,8 +4,8 @@ use App\DTOs\Queries\BookImportRowListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
 use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Enums\LibraryRole;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\BookCopy;
@@ -33,7 +33,7 @@ function phaseFourImport(Library $library, array $attributes = []): BookImport
         'original_filename' => 'books.xlsx',
         'file_path' => 'imports/books.xlsx',
         'file_size' => 100,
-        'status' => BookImportStatusEnum::Ready,
+        'status' => ImportStatusEnum::Ready,
         'headers' => ['ISBN', 'Naslov', 'Inventarni broj'],
         'column_map' => ['isbn' => 0, 'title' => 1, 'inventory_number' => 2],
         'has_inventory_column' => true,
@@ -70,7 +70,7 @@ test('rows endpoint paginates but returns full filtered counts and start selects
             'title' => 'Андрић књига '.$index,
             'inventory_number' => (string) (1000 + $index),
         ], $index === 1 ? [
-            'status' => BookImportRowStatusEnum::Failed,
+            'status' => ImportRowStatusEnum::Failed,
             'failure_code' => BookImportFailureEnum::LookupFailed,
         ] : []);
     }
@@ -88,9 +88,9 @@ test('rows endpoint paginates but returns full filtered counts and start selects
         'filters' => ['status' => 'pending', 'search' => 'Andrić'],
     ])->assertAccepted()->assertJsonPath('data.selected_rows', 204);
 
-    expect($import->fresh()->status)->toBe(BookImportStatusEnum::Processing)
-        ->and($import->rows()->where('status', BookImportRowStatusEnum::Pending)->whereNotNull('processing_requested_at')->count())->toBe(204)
-        ->and($import->rows()->where('status', BookImportRowStatusEnum::Failed)->count())->toBe(1);
+    expect($import->fresh()->status)->toBe(ImportStatusEnum::Processing)
+        ->and($import->rows()->where('status', ImportRowStatusEnum::Pending)->whereNotNull('processing_requested_at')->count())->toBe(204)
+        ->and($import->rows()->where('status', ImportRowStatusEnum::Failed)->count())->toBe(1);
     Queue::assertPushed(ProcessBookImportJob::class, fn (ProcessBookImportJob $job): bool => $job->mode === BookImportModeEnum::ExcelDirect);
 });
 
@@ -103,7 +103,7 @@ test('row query service applies filters, transliteration in both directions and 
 
     $query = new BookImportRowListQueryDTO(
         new SortingDTO('untrusted_column', 'asc'),
-        BookImportRowStatusEnum::Pending,
+        ImportRowStatusEnum::Pending,
         search: 'Андрић',
         perPage: 1,
     );
@@ -130,9 +130,9 @@ test('selection endpoints reject mixed manual and filtered selection', function 
 test('retry cannot reactivate an old import while another library import is active', function () {
     $library = Library::factory()->create();
     $actor = phaseFourAdmin($library);
-    $finished = phaseFourImport($library, ['status' => BookImportStatusEnum::CompletedWithErrors]);
+    $finished = phaseFourImport($library, ['status' => ImportStatusEnum::CompletedWithErrors]);
     $row = phaseFourRow($finished, ['title' => 'Failed title'], [
-        'status' => BookImportRowStatusEnum::Failed,
+        'status' => ImportRowStatusEnum::Failed,
         'failure_code' => BookImportFailureEnum::LookupFailed,
     ]);
     phaseFourImport($library);
@@ -143,15 +143,15 @@ test('retry cannot reactivate an old import while another library import is acti
             'row_ids' => [$row->id],
         ])->assertStatus(409);
 
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Failed)
-        ->and($finished->fresh()->status)->toBe(BookImportStatusEnum::CompletedWithErrors);
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Failed)
+        ->and($finished->fresh()->status)->toBe(ImportStatusEnum::CompletedWithErrors);
 });
 
 test('preview corrections are versioned without clearing failure and retry preserves attempt counters', function () {
     $library = Library::factory()->create();
     $actor = phaseFourAdmin($library);
     $import = phaseFourImport($library, [
-        'status' => BookImportStatusEnum::CompletedWithErrors,
+        'status' => ImportStatusEnum::CompletedWithErrors,
         'total_rows' => 1,
         'processed_rows' => 1,
         'failed_rows' => 1,
@@ -162,7 +162,7 @@ test('preview corrections are versioned without clearing failure and retry prese
         'title' => 'Old title',
         'inventory_number' => '00102',
     ], [
-        'status' => BookImportRowStatusEnum::Failed,
+        'status' => ImportRowStatusEnum::Failed,
         'failure_code' => BookImportFailureEnum::LookupFailed,
         'attempts' => 7,
         'completed_attempts' => 4,
@@ -191,7 +191,7 @@ test('preview corrections are versioned without clearing failure and retry prese
         'filters' => ['status' => 'failed', 'search' => 'Corrected'],
     ])->assertAccepted()->assertJsonPath('data.selected_rows', 1);
 
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Pending)
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Pending)
         ->and($row->fresh()->attempt_mode)->toBe(BookImportModeEnum::ExcelDirect)
         ->and($row->fresh()->attempts)->toBe(7)
         ->and($row->fresh()->completed_attempts)->toBe(4)
@@ -203,11 +203,11 @@ test('inventory number corrections are rejected when the uploaded workbook has n
     $library = Library::factory()->create();
     $actor = phaseFourAdmin($library);
     $import = phaseFourImport($library, [
-        'status' => BookImportStatusEnum::CompletedWithErrors,
+        'status' => ImportStatusEnum::CompletedWithErrors,
         'has_inventory_column' => false,
     ]);
     $row = phaseFourRow($import, ['isbn' => null, 'title' => 'Title'], [
-        'status' => BookImportRowStatusEnum::Failed,
+        'status' => ImportRowStatusEnum::Failed,
         'failure_code' => BookImportFailureEnum::MissingTitle,
     ]);
 
@@ -228,7 +228,7 @@ test('excel direct processing accepts an empty ISBN and never contacts metadata 
     app(BookImportStartService::class)->start($import, [$row->id], BookImportModeEnum::ExcelDirect);
     app()->call([new ProcessBookImportJob($import->id, BookImportModeEnum::ExcelDirect), 'handle']);
 
-    expect($row->fresh()->status)->toBe(BookImportRowStatusEnum::Imported)
+    expect($row->fresh()->status)->toBe(ImportRowStatusEnum::Imported)
         ->and($row->fresh()->bookCopy->isbn)->toBeNull()
         ->and(BookCopy::where('book_id', $row->fresh()->book_id)->count())->toBe(1)
         ->and($row->fresh()->bookCopy->order_number)->toBe('1');

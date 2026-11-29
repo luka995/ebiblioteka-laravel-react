@@ -4,8 +4,8 @@ namespace App\Services\BookImports;
 
 use App\DTOs\Queries\BookImportRowListQueryDTO;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\BookImport;
 use App\Services\DatabaseExceptionService;
@@ -37,7 +37,7 @@ class BookImportStartService
 
         return $this->startSelected($import, $mode, function (BookImport $lockedImport) use ($rowIds): array {
             $selected = $lockedImport->rows()->whereIn('id', $rowIds)
-                ->where('status', BookImportRowStatusEnum::Pending)
+                ->where('status', ImportRowStatusEnum::Pending)
                 ->lockForUpdate()->pluck('id')->map(static fn ($id): int => (int) $id)->all();
 
             if (count($selected) !== count($rowIds)) {
@@ -59,7 +59,7 @@ class BookImportStartService
             fn (BookImport $lockedImport): array => $this->rows->matchingIds(
                 $filters,
                 $lockedImport,
-                BookImportRowStatusEnum::Pending->value,
+                ImportRowStatusEnum::Pending->value,
             ),
         );
     }
@@ -73,7 +73,7 @@ class BookImportStartService
             return DB::transaction(function () use ($import, $mode, $select): int {
                 $import = BookImport::lockForUpdate()->findOrFail($import->id);
 
-                if ($import->status !== BookImportStatusEnum::Ready) {
+                if ($import->status !== ImportStatusEnum::Ready) {
                     $exception = ValidationException::withMessages(['import' => __('book_imports.errors.not_ready')]);
                     $exception->status = 409;
 
@@ -91,7 +91,7 @@ class BookImportStartService
                     'attempt_mode' => $mode,
                 ]);
                 $import->update([
-                    'status' => BookImportStatusEnum::Processing,
+                    'status' => ImportStatusEnum::Processing,
                     'finished_at' => null,
                     'failure_code' => null,
                     'failure_message' => null,

@@ -51,7 +51,7 @@ export interface User {
   first_name: string | null
   last_name: string | null
   username: string | null
-  email: string
+  email: string | null
   locale: string | null
   is_super_admin: boolean
   role: RoleValue | null

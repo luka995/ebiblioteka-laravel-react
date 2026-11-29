@@ -1,5 +1,23 @@
 # Changelog
 
+## [29.11.2026] Uvoz korisnika: faza 1 — šablon i mapper
+
+### Added
+
+- Prazan šablon `docs/sablon-uvoza-korisnika.xlsx` sa zaglavljem u redu 14, 10 kolona, komentarima na naslovima kolona i pomoćnim listom „Primeri“.
+- `Ime`, `Prezime` i `Korisničko ime` su obavezni; šablon objašnjava da se nalog iz druge biblioteke povezuje sa aktivnom bibliotekom preko membership-a, bez prepisivanja njegovih podataka, uz primenu odeljenja i tagova; deaktivirano članstvo se obnavlja.
+- `UserImportHeaderMapper`, `UserImportRowPayloadMapper` i `UserImportMapper` za mapiranje imena, identiteta, odeljenja i tagova.
+- `UserImportCredentialsService` generiše nasumičnu lozinku; email se ne generiše. Ako email nije unet, nalog se kreira bez njega, a administrator ga može dopuniti kasnije.
+- `users.email` je nullable, a izmena korisnika dozvoljava da email ostane prazan dok ga administrator ne unese.
+- Prijava je omogućena email-om ili korisničkim imenom, pa se korisnici bez email-a mogu prijaviti svojim username-om.
+- `UserImportStatusEnum`, `UserImportRowStatusEnum`, `UserImportFailureStageEnum`, `UserImportFailureEnum`, `UserImportRowDataDTO` i prateće exception klase.
+- Prevodi `user_imports` na srpskom latinici, srpskoj ćirilici i engleskom.
+
+### Tests
+
+- Unit testovi za alias-e zaglavlja, normalizaciju podataka, validaciju identiteta, tagove, generisanje pristupnih podataka i čitanje šablona: 25 testova / 99 assertiona.
+- Ukupan unit suite: 66 testova / 189 assertiona.
+
 ## [27.11.2026] Excel uvoz: praćenje pripreme, lifecycle i inline izmene
 
 ### Added

@@ -7,7 +7,7 @@ use App\DTOs\Queries\BookImportRowListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
 use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportRowStatusEnum;
 use App\Exceptions\BookImportFileException;
 use App\Http\Requests\RetryBookImportRequest;
 use App\Http\Requests\StartBookImportRequest;
@@ -148,7 +148,7 @@ class BookImportsController extends Controller
     ): AnonymousResourceCollection {
         $this->ensureActiveLibraryScope($request, $bookImport, $activeLibrary);
         $data = Validator::make($request->query(), [
-            'status' => ['nullable', Rule::enum(BookImportRowStatusEnum::class)],
+            'status' => ['nullable', Rule::enum(ImportRowStatusEnum::class)],
             'failure_code' => ['nullable', Rule::enum(BookImportFailureEnum::class)],
             'attempt_mode' => ['nullable', Rule::enum(BookImportModeEnum::class)],
             'search' => ['nullable', 'string', 'max:255'],
@@ -160,7 +160,7 @@ class BookImportsController extends Controller
 
         $dto = new BookImportRowListQueryDTO(
             new SortingDTO($data['sort'] ?? null, $data['direction'] ?? null),
-            isset($data['status']) ? BookImportRowStatusEnum::from($data['status']) : null,
+            isset($data['status']) ? ImportRowStatusEnum::from($data['status']) : null,
             isset($data['failure_code']) ? BookImportFailureEnum::from($data['failure_code']) : null,
             isset($data['attempt_mode']) ? BookImportModeEnum::from($data['attempt_mode']) : null,
             $data['search'] ?? null,
@@ -252,7 +252,7 @@ class BookImportsController extends Controller
     {
         return new BookImportRowListQueryDTO(
             new SortingDTO,
-            isset($filters['status']) ? BookImportRowStatusEnum::from($filters['status']) : null,
+            isset($filters['status']) ? ImportRowStatusEnum::from($filters['status']) : null,
             isset($filters['failure_code']) ? BookImportFailureEnum::from($filters['failure_code']) : null,
             isset($filters['attempt_mode']) ? BookImportModeEnum::from($filters['attempt_mode']) : null,
             $filters['search'] ?? null,

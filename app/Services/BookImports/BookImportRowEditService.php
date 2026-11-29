@@ -4,8 +4,8 @@ namespace App\Services\BookImports;
 
 use App\DTOs\ExcelImportHeaderMapDTO;
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportStatusEnum;
+use App\Enums\ImportRowStatusEnum;
 use App\Exceptions\BookImportRowFailureException;
 use App\Models\BookImport;
 use App\Models\BookImportRow;
@@ -32,13 +32,13 @@ class BookImportRowEditService
         return DB::transaction(function () use ($import, $rowId, $inputVersion, $changes): BookImportRow {
             $import = BookImport::lockForUpdate()->findOrFail($import->id);
 
-            if (in_array($import->status, [BookImportStatusEnum::Pending, BookImportStatusEnum::Processing], true)) {
+            if (in_array($import->status, [ImportStatusEnum::Pending, ImportStatusEnum::Processing], true)) {
                 abort(409, __('book_imports.errors.import_busy'));
             }
 
             $row = $import->rows()->whereKey($rowId)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($row->status, [BookImportRowStatusEnum::Pending, BookImportRowStatusEnum::Failed], true)) {
+            if (! in_array($row->status, [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Failed], true)) {
                 abort(409, __('book_imports.errors.row_not_editable'));
             }
 

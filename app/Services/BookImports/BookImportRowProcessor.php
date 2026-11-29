@@ -4,8 +4,8 @@ namespace App\Services\BookImports;
 
 use App\DTOs\BookImportResolutionDTO;
 use App\Enums\BookImportFailureEnum;
-use App\Enums\BookImportFailureStageEnum;
-use App\Enums\BookImportRowStatusEnum;
+use App\Enums\ImportFailureStageEnum;
+use App\Enums\ImportRowStatusEnum;
 use App\Exceptions\BookImportLeaseLostException;
 use App\Exceptions\BookImportRowFailureException;
 use App\Exceptions\InventoryNumberCollisionException;
@@ -34,7 +34,7 @@ class BookImportRowProcessor
         $row = $this->leases->run($importId, $token, function (BookImport $import) use ($rowId): ?BookImportRow {
             $row = $import->rows()->whereKey($rowId)->lockForUpdate()->first();
 
-            if ($row === null || $row->status !== BookImportRowStatusEnum::Pending
+            if ($row === null || $row->status !== ImportRowStatusEnum::Pending
                 || $row->processing_requested_at === null || $row->attempt_mode === null) {
                 Log::channel(config('book_imports.log_channel'))->info('book_import.row_skipped', ['row_id' => $rowId]);
 
@@ -42,7 +42,7 @@ class BookImportRowProcessor
             }
 
             $row->update([
-                'status' => BookImportRowStatusEnum::Processing,
+                'status' => ImportRowStatusEnum::Processing,
                 'attempts' => $row->attempts + 1,
                 'failure_code' => null,
                 'failure_message' => null,
@@ -74,7 +74,7 @@ class BookImportRowProcessor
             $this->leases->run($importId, $token, function (BookImport $import) use ($row, $resolution): void {
                 $current = $import->rows()->findOrFail($row->id);
 
-                if ($current->status !== BookImportRowStatusEnum::Processing || $current->input_version !== $row->input_version) {
+                if ($current->status !== ImportRowStatusEnum::Processing || $current->input_version !== $row->input_version) {
                     throw new BookImportLeaseLostException('The import row changed while resolving its metadata.');
                 }
 
@@ -105,7 +105,7 @@ class BookImportRowProcessor
                 $sources['barcode'] = 'generated';
                 $sources['date_add'] = 'generated';
                 $current->update([
-                    'status' => BookImportRowStatusEnum::Imported,
+                    'status' => ImportRowStatusEnum::Imported,
                     'failure_stage' => null,
                     'book_id' => $book->id,
                     'book_copy_id' => $copy->id,
@@ -171,15 +171,15 @@ class BookImportRowProcessor
         $this->leases->run($importId, $token, function (BookImport $import) use ($rowId, $failure, $resolution): void {
             $row = $import->rows()->whereKey($rowId)->lockForUpdate()->firstOrFail();
 
-            if ($row->status !== BookImportRowStatusEnum::Processing) {
+            if ($row->status !== ImportRowStatusEnum::Processing) {
                 throw new BookImportLeaseLostException('The import row is no longer processing.');
             }
 
             $field = $failure->field;
             $label = $field === null ? null : ($import->headers[$import->column_map[$field] ?? -1] ?? $field);
             $row->update([
-                'status' => BookImportRowStatusEnum::Failed,
-                'failure_stage' => BookImportFailureStageEnum::Processing,
+                'status' => ImportRowStatusEnum::Failed,
+                'failure_stage' => ImportFailureStageEnum::Processing,
                 'failure_code' => $failure->failure,
                 'failure_message' => $label === null ? $failure->getMessage()
                     : __('book_imports.errors.invalid_field', ['field' => $label]),

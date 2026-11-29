@@ -32,7 +32,7 @@ export function LoginPage() {
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined
 
   const schema = z.object({
-    email: z.string().trim().min(1, t('errors.required')).email(t('errors.emailInvalid')),
+    email: z.string().trim().min(1, t('errors.required')).max(255),
     password: z.string().min(1, t('errors.required')),
   })
 
@@ -116,13 +116,13 @@ export function LoginPage() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('auth.emailLabel')}</FormLabel>
+                  <FormLabel>{t('auth.loginIdentifierLabel')}</FormLabel>
                   <FormControl>
                     <Input
-                      type="email"
-                      autoComplete="email"
+                      type="text"
+                      autoComplete="username"
                       autoCapitalize="none"
-                      placeholder={t('auth.emailLabel')}
+                      placeholder={t('auth.loginIdentifierLabel')}
                       {...field}
                     />
                   </FormControl>

@@ -2,8 +2,9 @@
 
 use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\BookImportRowStatusEnum;
-use App\Enums\BookImportStatusEnum;
+use App\Enums\ImportFailureStageEnum;
+use App\Enums\ImportRowStatusEnum;
+use App\Enums\ImportStatusEnum;
 use App\Enums\IsbnLookupStatusEnum;
 use App\Enums\LibraryRole;
 use App\Models\Book;
@@ -29,18 +30,20 @@ function bookImportRecord(Library $library, array $attributes = []): BookImport
 test('import enum options use labels from the selected locale', function (string $locale) {
     app()->setLocale($locale);
     $translations = require lang_path($locale.'/book_imports.php');
+    $importTranslations = require lang_path($locale.'/imports.php');
 
     foreach ([
-        BookImportStatusEnum::class => 'status',
-        BookImportRowStatusEnum::class => 'row_status',
-        BookImportModeEnum::class => 'modes',
-        BookImportFailureEnum::class => 'failures',
-        IsbnLookupStatusEnum::class => 'lookup_status',
-    ] as $enum => $group) {
+        ImportStatusEnum::class => [$importTranslations, 'status'],
+        ImportRowStatusEnum::class => [$importTranslations, 'row_status'],
+        ImportFailureStageEnum::class => [$importTranslations, 'failure_stages'],
+        BookImportModeEnum::class => [$translations, 'modes'],
+        BookImportFailureEnum::class => [$translations, 'failures'],
+        IsbnLookupStatusEnum::class => [$translations, 'lookup_status'],
+    ] as $enum => [$enumTranslations, $group]) {
         $expected = [];
 
         foreach ($enum::cases() as $case) {
-            $expected[$case->value] = $translations[$group][$case->value];
+            $expected[$case->value] = $enumTranslations[$group][$case->value];
         }
 
         expect($enum::toArrayWithValue())->toBe($expected);
@@ -48,8 +51,8 @@ test('import enum options use labels from the selected locale', function (string
 })->with(['en', 'sr-Latn', 'sr-Cyrl']);
 
 test('database rejects a second active import for the same library', function (
-    BookImportStatusEnum $first,
-    BookImportStatusEnum $second,
+    ImportStatusEnum $first,
+    ImportStatusEnum $second,
 ) {
     $library = Library::factory()->create();
     bookImportRecord($library, ['status' => $first]);
@@ -57,19 +60,19 @@ test('database rejects a second active import for the same library', function (
     expect(fn () => bookImportRecord($library, ['status' => $second]))
         ->toThrow(QueryException::class, 'book_imports_one_active_per_library');
 })->with([
-    [BookImportStatusEnum::Pending, BookImportStatusEnum::Pending],
-    [BookImportStatusEnum::Pending, BookImportStatusEnum::Ready],
-    [BookImportStatusEnum::Pending, BookImportStatusEnum::Processing],
-    [BookImportStatusEnum::Ready, BookImportStatusEnum::Pending],
-    [BookImportStatusEnum::Ready, BookImportStatusEnum::Ready],
-    [BookImportStatusEnum::Ready, BookImportStatusEnum::Processing],
-    [BookImportStatusEnum::Processing, BookImportStatusEnum::Pending],
-    [BookImportStatusEnum::Processing, BookImportStatusEnum::Ready],
-    [BookImportStatusEnum::Processing, BookImportStatusEnum::Processing],
+    [ImportStatusEnum::Pending, ImportStatusEnum::Pending],
+    [ImportStatusEnum::Pending, ImportStatusEnum::Ready],
+    [ImportStatusEnum::Pending, ImportStatusEnum::Processing],
+    [ImportStatusEnum::Ready, ImportStatusEnum::Pending],
+    [ImportStatusEnum::Ready, ImportStatusEnum::Ready],
+    [ImportStatusEnum::Ready, ImportStatusEnum::Processing],
+    [ImportStatusEnum::Processing, ImportStatusEnum::Pending],
+    [ImportStatusEnum::Processing, ImportStatusEnum::Ready],
+    [ImportStatusEnum::Processing, ImportStatusEnum::Processing],
 ]);
 
 test('finished imports do not block new imports or imports in other libraries', function (
-    BookImportStatusEnum $status,
+    ImportStatusEnum $status,
 ) {
     $library = Library::factory()->create();
     bookImportRecord($library, ['status' => $status]);
@@ -77,20 +80,20 @@ test('finished imports do not block new imports or imports in other libraries', 
     $active = bookImportRecord($library);
     $other = bookImportRecord(Library::factory()->create());
 
-    expect($active->fresh()->status)->toBe(BookImportStatusEnum::Pending)
-        ->and($other->fresh()->status)->toBe(BookImportStatusEnum::Pending);
+    expect($active->fresh()->status)->toBe(ImportStatusEnum::Pending)
+        ->and($other->fresh()->status)->toBe(ImportStatusEnum::Pending);
 })->with([
-    BookImportStatusEnum::Completed,
-    BookImportStatusEnum::CompletedWithErrors,
-    BookImportStatusEnum::Failed,
+    ImportStatusEnum::Completed,
+    ImportStatusEnum::CompletedWithErrors,
+    ImportStatusEnum::Failed,
 ]);
 
 test('database also prevents reactivating an old import while another is active', function () {
     $library = Library::factory()->create();
-    $old = bookImportRecord($library, ['status' => BookImportStatusEnum::CompletedWithErrors]);
-    bookImportRecord($library, ['status' => BookImportStatusEnum::Ready]);
+    $old = bookImportRecord($library, ['status' => ImportStatusEnum::CompletedWithErrors]);
+    bookImportRecord($library, ['status' => ImportStatusEnum::Ready]);
 
-    expect(fn () => $old->update(['status' => BookImportStatusEnum::Processing]))
+    expect(fn () => $old->update(['status' => ImportStatusEnum::Processing]))
         ->toThrow(QueryException::class, 'book_imports_one_active_per_library');
 });
 
@@ -113,7 +116,7 @@ test('import history preserves original input and diagnostics when related recor
     $original = ['title' => 'Original', 'inventory_number' => '00123'];
     $import = bookImportRecord($library, [
         'user_id' => $user->id,
-        'status' => BookImportStatusEnum::CompletedWithErrors,
+        'status' => ImportStatusEnum::CompletedWithErrors,
         'headers' => ['Naslov', 'Inventarni broj'],
         'column_map' => ['title' => 0, 'inventory_number' => 1],
         'processed_rows' => 1,
@@ -125,7 +128,7 @@ test('import history preserves original input and diagnostics when related recor
         'raw_payload' => $original,
         'input_overrides' => ['title' => 'Ispravka', 'inventory_number' => null],
         'input_version' => 2,
-        'status' => BookImportRowStatusEnum::Failed,
+        'status' => ImportRowStatusEnum::Failed,
         'failure_code' => BookImportFailureEnum::LookupFailed,
         'attempt_mode' => BookImportModeEnum::IsbnCheck,
         'attempts' => 3,
@@ -199,7 +202,7 @@ test('librarians cannot access any part of the book import flow', function () {
     $library = Library::factory()->create();
     $actor = User::factory()->create();
     $actor->libraries()->attach($library, ['role' => LibraryRole::Librarian->value]);
-    $import = bookImportRecord($library, ['status' => BookImportStatusEnum::Ready]);
+    $import = bookImportRecord($library, ['status' => ImportStatusEnum::Ready]);
     $row = $import->rows()->create([
         'row_number' => 2,
         'raw_payload' => ['title' => 'Title'],

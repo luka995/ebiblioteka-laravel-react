@@ -25,31 +25,9 @@ return [
         'cannot_delete_imported' => 'Uvoz koji već ima uvezene redove ne može da se obriše.',
     ],
 
-    'status' => [
-        'pending' => 'Priprema pregleda',
-        'ready' => 'Spremno za uvoz',
-        'processing' => 'U obradi',
-        'completed' => 'Završeno',
-        'completed_with_errors' => 'Završeno sa greškama',
-        'failed' => 'Neuspešno',
-        'cancelled' => 'Otkazano',
-    ],
-
-    'row_status' => [
-        'pending' => 'Na čekanju',
-        'processing' => 'U obradi',
-        'imported' => 'Uvezeno',
-        'failed' => 'Neuspešno',
-    ],
-
     'modes' => [
         'isbn_check' => 'Provera preko ISBN-a',
         'excel_direct' => 'Direktan uvoz iz Excel-a',
-    ],
-
-    'failure_stages' => [
-        'preparation' => 'Priprema',
-        'processing' => 'Uvoz',
     ],
 
     'failures' => [
