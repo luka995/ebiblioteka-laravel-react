@@ -31,6 +31,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'completed_attempts',
     'processing_requested_at',
     'user_id',
+    'class_id',
+    'bar_code',
     'processed_at',
 ])]
 class UserImportRow extends Model
@@ -49,6 +51,8 @@ class UserImportRow extends Model
             'tags' => 'array',
             'attempts' => 'integer',
             'completed_attempts' => 'integer',
+            'user_id' => 'integer',
+            'class_id' => 'integer',
             'processing_requested_at' => 'datetime',
             'processed_at' => 'datetime',
         ];
@@ -68,5 +72,13 @@ class UserImportRow extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<SchoolClass, $this>
+     */
+    public function schoolClass(): BelongsTo
+    {
+        return $this->belongsTo(SchoolClass::class, 'class_id');
     }
 }

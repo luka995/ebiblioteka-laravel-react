@@ -1,5 +1,20 @@
 # Changelog
 
+## [29.11.2026] Uvoz korisnika: školska godina i odeljenje u importu
+
+### Added
+
+- `user_imports.school_year_id` — snapshot aktivne školske godine u trenutku upload-a, da odeljenja ne završe u pogrešnoj godini ako se aktivna godina promeni tokom čekanja.
+- `user_import_rows.class_id` — odeljenje u koje je korisnik upisan nakon uspešne obrade reda.
+- `user_import_rows.bar_code` — barkod dodeljen novom korisniku ili preuzet od postojećeg naloga, za prikaz i audit.
+- Relacije `UserImport::schoolYear()` i `UserImportRow::schoolClass()`, uz odgovarajuće `fillable` i cast vrednosti.
+
+### Tests
+
+- `UserImportModelTest` proverava snapshot školske godine, vezu reda sa odeljenjem i čuvanje barkoda: 1 test / 3 assertiona.
+- Zajedno sa testovima pripreme i lifecycle-a: 9 testova / 42 assertiona.
+- Migracija `2026_11_29_000004_add_school_year_and_class_to_user_imports` je primenjena.
+
 ## [29.11.2026] Uvoz korisnika: faza 2 — modeli, priprema i zajednički import servisi
 
 ### Added

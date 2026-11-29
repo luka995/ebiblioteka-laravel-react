@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'library_id',
+    'school_year_id',
     'user_id',
     'original_filename',
     'file_path',
@@ -39,6 +40,7 @@ class UserImport extends ImportRecord
     {
         return parent::casts() + [
             'failure_code' => UserImportFailureEnum::class,
+            'school_year_id' => 'integer',
             'file_size' => 'integer',
             'headers' => 'array',
             'column_map' => 'array',
@@ -51,6 +53,14 @@ class UserImport extends ImportRecord
     public function library(): BelongsTo
     {
         return $this->belongsTo(Library::class);
+    }
+
+    /**
+     * @return BelongsTo<SchoolYear, $this>
+     */
+    public function schoolYear(): BelongsTo
+    {
+        return $this->belongsTo(SchoolYear::class);
     }
 
     /**
