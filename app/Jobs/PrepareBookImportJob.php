@@ -9,12 +9,14 @@ use App\Enums\ImportFailureStageEnum;
 use App\Enums\ImportRowStatusEnum;
 use App\Enums\ImportStatusEnum;
 use App\Exceptions\BookImportFileException;
+use App\Exceptions\ImportLeaseLostException;
 use App\Http\Middleware\SetLocale;
 use App\Models\BookCopy;
 use App\Models\BookImport;
-use App\Services\BookImports\BookImportCounterService;
 use App\Services\BookImports\BookImportMapper;
 use App\Services\ExcelImports\ExcelImportReader;
+use App\Services\Imports\ImportCounterService;
+use App\Services\Imports\ImportLeaseService;
 use App\Services\InventoryNumberService;
 use Closure;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +24,6 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Support\Traits\Localizable;
 use InvalidArgumentException;
 use OpenSpout\Common\Exception\OpenSpoutException;
@@ -36,8 +37,6 @@ class PrepareBookImportJob implements ShouldQueue
     public int $tries;
 
     public int $timeout;
-
-    private ?string $token = null;
 
     private string $locale;
 
@@ -54,20 +53,28 @@ class PrepareBookImportJob implements ShouldQueue
         ExcelImportReader $reader,
         BookImportMapper $mapper,
         InventoryNumberService $numbers,
-        BookImportCounterService $counters,
+        ImportLeaseService $leases,
+        ImportCounterService $counters,
     ): void {
-        $this->withLocale($this->locale, fn () => $this->prepare($reader, $mapper, $numbers, $counters));
+        $this->withLocale($this->locale, fn () => $this->prepare($reader, $mapper, $numbers, $leases, $counters));
     }
 
     private function prepare(
         ExcelImportReader $reader,
         BookImportMapper $mapper,
         InventoryNumberService $numbers,
-        BookImportCounterService $counters,
+        ImportLeaseService $leases,
+        ImportCounterService $counters,
     ): void {
-        if (! $this->claim()) {
+        $token = $leases->claimPreparation(BookImport::class, $this->bookImportId);
+
+        if ($token === null) {
+            $this->log('info', 'book_import.preparation_skipped');
+
             return;
         }
+
+        $this->log('info', 'book_import.preparing');
 
         try {
             $import = BookImport::findOrFail($this->bookImportId);
@@ -86,7 +93,7 @@ class PrepareBookImportJob implements ShouldQueue
                 $chunk[] = $this->record($row, $header, $numbers, $seen);
 
                 if (count($chunk) >= config('book_imports.prepare_chunk_size')) {
-                    if (! $this->flush($chunk, $import->library_id)) {
+                    if (! $this->flush($chunk, $import->library_id, $token, $leases, $counters)) {
                         return;
                     }
 
@@ -98,11 +105,11 @@ class PrepareBookImportJob implements ShouldQueue
                 throw new BookImportFileException(BookImportFailureEnum::NoRows);
             }
 
-            if ($chunk !== [] && ! $this->flush($chunk, $import->library_id)) {
+            if ($chunk !== [] && ! $this->flush($chunk, $import->library_id, $token, $leases, $counters)) {
                 return;
             }
 
-            $this->withLease(function (BookImport $import) use ($header, $counters): void {
+            $this->withLease($leases, $token, function (BookImport $import) use ($header, $counters): void {
                 $counters->update($import);
                 $import->update([
                     'status' => ImportStatusEnum::Ready,
@@ -117,12 +124,16 @@ class PrepareBookImportJob implements ShouldQueue
             });
         } catch (BookImportFileException|OpenSpoutException $e) {
             $failure = $e instanceof BookImportFileException ? $e->failureCode : BookImportFailureEnum::FileUnreadable;
-            $this->withLease(fn (BookImport $import) => $this->markFailed($import, $failure));
+            $this->withLease(
+                $leases,
+                $token,
+                fn (BookImport $import) => $this->markFailed($import, $failure, $counters),
+            );
         } catch (Throwable $e) {
             $this->log('error', 'book_import.preparation_error', ['exception' => $e::class]);
-            $this->withLease(function (BookImport $import): void {
+            $this->withLease($leases, $token, function (BookImport $import) use ($counters): void {
                 if ($this->attempts() >= $this->tries) {
-                    $this->markFailed($import, BookImportFailureEnum::JobFailed);
+                    $this->markFailed($import, BookImportFailureEnum::JobFailed, $counters);
                 } else {
                     $import->update(['processing_token' => null, 'lease_expires_at' => null]);
                 }
@@ -149,68 +160,27 @@ class PrepareBookImportJob implements ShouldQueue
                 return;
             }
 
-            $this->markFailed($import, BookImportFailureEnum::JobFailed);
+            $this->markFailed($import, BookImportFailureEnum::JobFailed, app(ImportCounterService::class));
         }));
     }
 
-    private function claim(): bool
+    private function withLease(ImportLeaseService $leases, string $token, Closure $callback): bool
     {
-        return DB::transaction(function (): bool {
-            $import = BookImport::lockForUpdate()->find($this->bookImportId);
-
-            if ($import === null || $import->status !== ImportStatusEnum::Pending) {
-                $this->log('info', 'book_import.preparation_skipped');
-
-                return false;
-            }
-
-            if ($import->processing_token !== null && $import->lease_expires_at?->isFuture()) {
-                $this->log('info', 'book_import.lease_busy');
-
-                return false;
-            }
-
-            $this->token = (string) Str::uuid();
-            $import->rows()->delete();
-            $import->update([
-                'processing_token' => $this->token,
-                'lease_expires_at' => now()->addSeconds((int) config('book_imports.lease_seconds')),
-                'started_at' => $import->started_at ?? now(),
-                'finished_at' => null,
-                'failure_code' => null,
-                'failure_message' => null,
-                'total_rows' => 0,
-                'pending_rows' => 0,
-                'processing_rows' => 0,
-                'preparation_failed_rows' => 0,
-                'import_failed_rows' => 0,
-                'processed_rows' => 0,
-                'imported_rows' => 0,
-                'failed_rows' => 0,
-                'completed_attempts' => 0,
-            ]);
-            $this->log('info', 'book_import.preparing');
+        try {
+            $leases->run(
+                BookImport::class,
+                $this->bookImportId,
+                $token,
+                ImportStatusEnum::Pending,
+                $callback,
+            );
 
             return true;
-        });
-    }
+        } catch (ImportLeaseLostException) {
+            $this->log('warning', 'book_import.lease_lost');
 
-    private function withLease(Closure $callback): bool
-    {
-        return DB::transaction(function () use ($callback): bool {
-            $import = BookImport::lockForUpdate()->find($this->bookImportId);
-
-            if ($import === null || $import->status !== ImportStatusEnum::Pending
-                || $import->processing_token !== $this->token || ! $import->lease_expires_at?->isFuture()) {
-                $this->log('warning', 'book_import.lease_lost');
-
-                return false;
-            }
-
-            $callback($import);
-
-            return true;
-        });
+            return false;
+        }
     }
 
     /**
@@ -276,9 +246,14 @@ class PrepareBookImportJob implements ShouldQueue
     /**
      * @param  list<array<string, mixed>>  $chunk
      */
-    private function flush(array $chunk, int $libraryId): bool
-    {
-        return $this->withLease(function (BookImport $import) use ($chunk, $libraryId): void {
+    private function flush(
+        array $chunk,
+        int $libraryId,
+        string $token,
+        ImportLeaseService $leases,
+        ImportCounterService $counters,
+    ): bool {
+        return $this->withLease($leases, $token, function (BookImport $import) use ($chunk, $libraryId, $counters): void {
             $candidates = [];
 
             foreach ($chunk as $record) {
@@ -291,8 +266,6 @@ class PrepareBookImportJob implements ShouldQueue
                 ->where('library_id', $libraryId)
                 ->whereIn(DB::raw('CAST(order_number AS BIGINT)'), $candidates)
                 ->pluck('order_number')->map(fn ($value) => (int) $value)->flip()->all();
-            $failed = 0;
-
             foreach ($chunk as &$record) {
                 if ($record['failure_code'] === null && $record['inventory_number'] !== null
                     && isset($existing[(int) $record['inventory_number']])) {
@@ -302,38 +275,23 @@ class PrepareBookImportJob implements ShouldQueue
                     $record['failure_message'] = BookImportFailureEnum::DuplicateInventoryNumber->getLabel();
                 }
 
-                $failed += $record['status'] === ImportRowStatusEnum::Failed->value ? 1 : 0;
             }
             unset($record);
 
             $import->rows()->insert($chunk);
-            $import->update([
-                'total_rows' => $import->total_rows + count($chunk),
-                'pending_rows' => $import->pending_rows + count($chunk) - $failed,
-                'preparation_failed_rows' => $import->preparation_failed_rows + $failed,
-                'failed_rows' => $import->failed_rows + $failed,
-                'lease_expires_at' => now()->addSeconds((int) config('book_imports.lease_seconds')),
-            ]);
+            $counters->update($import);
             $this->log('info', 'book_import.chunk_prepared', ['total_rows' => $import->total_rows]);
         });
     }
 
-    private function markFailed(BookImport $import, BookImportFailureEnum $failure): void
+    private function markFailed(BookImport $import, BookImportFailureEnum $failure, ImportCounterService $counters): void
     {
         $import->rows()->delete();
+        $counters->reset($import);
         $import->update([
             'status' => ImportStatusEnum::Failed,
             'failure_code' => $failure,
             'failure_message' => $failure->getLabel(),
-            'total_rows' => 0,
-            'pending_rows' => 0,
-            'processing_rows' => 0,
-            'preparation_failed_rows' => 0,
-            'import_failed_rows' => 0,
-            'processed_rows' => 0,
-            'imported_rows' => 0,
-            'failed_rows' => 0,
-            'completed_attempts' => 0,
             'finished_at' => now(),
             'processing_token' => null,
             'lease_expires_at' => null,

@@ -14,11 +14,12 @@ use App\Models\BookImport;
 use App\Models\BookInventorySequence;
 use App\Models\Library;
 use App\Models\User;
-use App\Services\BookImports\BookImportCounterService;
 use App\Services\BookImports\BookImportMapper;
 use App\Services\ExcelImports\ExcelCellNormalizer;
 use App\Services\ExcelImports\ExcelImportMapper;
 use App\Services\ExcelImports\ExcelImportReader;
+use App\Services\Imports\ImportCounterService;
+use App\Services\Imports\ImportLeaseService;
 use App\Services\InventoryNumberService;
 use App\Services\Queries\BookImportQueryService;
 use Illuminate\Database\QueryException;
@@ -606,7 +607,8 @@ test('a stale worker cannot insert another chunk or finalize after losing its to
         $reader,
         $mapper,
         app(InventoryNumberService::class),
-        app(BookImportCounterService::class),
+        app(ImportLeaseService::class),
+        app(ImportCounterService::class),
     );
     expect($import->fresh()->status)->toBe(ImportStatusEnum::Pending)
         ->and($import->fresh()->processing_token)->toBe($replacement)
@@ -620,15 +622,16 @@ test('unexpected preparation exceptions are rethrown, retriable and terminally r
     $mapper = app(BookImportMapper::class);
     $reader->shouldReceive('header')->twice()->andThrow(new RuntimeException('unexpected failure'));
     $numbers = app(InventoryNumberService::class);
-    $counters = app(BookImportCounterService::class);
-    expect(fn () => (new PrepareBookImportJob($import->id))->handle($reader, $mapper, $numbers, $counters))
+    $leases = app(ImportLeaseService::class);
+    $counters = app(ImportCounterService::class);
+    expect(fn () => (new PrepareBookImportJob($import->id))->handle($reader, $mapper, $numbers, $leases, $counters))
         ->toThrow(RuntimeException::class, 'unexpected failure');
     expect($import->fresh()->status)->toBe(ImportStatusEnum::Pending)
         ->and($import->fresh()->processing_token)->toBeNull();
 
     $job = new PrepareBookImportJob($import->id);
     $job->tries = 1;
-    expect(fn () => $job->handle($reader, $mapper, $numbers, $counters))->toThrow(RuntimeException::class, 'unexpected failure');
+    expect(fn () => $job->handle($reader, $mapper, $numbers, $leases, $counters))->toThrow(RuntimeException::class, 'unexpected failure');
     expect($import->fresh()->status)->toBe(ImportStatusEnum::Failed)
         ->and($import->fresh()->failure_code)->toBe(BookImportFailureEnum::JobFailed);
 });

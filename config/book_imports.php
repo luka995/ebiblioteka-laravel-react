@@ -12,6 +12,5 @@ return [
     'excel_batch_size' => 100,
     'timeout' => 300,
     'tries' => 3,
-    'lease_seconds' => 360,
     'recovery_after_seconds' => 900,
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\DTOs\ImportLifecycleConfigDTO;
 use App\DTOs\Queries\BookImportListQueryDTO;
 use App\DTOs\Queries\BookImportRowListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
@@ -20,14 +21,14 @@ use App\Models\BookImport;
 use App\Models\BookImportRow;
 use App\Services\ActiveLibraryService;
 use App\Services\AuthorizationService;
-use App\Services\BookImports\BookImportCounterService;
-use App\Services\BookImports\BookImportLifecycleService;
 use App\Services\BookImports\BookImportMapper;
 use App\Services\BookImports\BookImportRetryService;
 use App\Services\BookImports\BookImportRowEditService;
 use App\Services\BookImports\BookImportStartService;
 use App\Services\DatabaseExceptionService;
 use App\Services\ExcelImports\ExcelImportReader;
+use App\Services\Imports\ImportCounterService;
+use App\Services\Imports\ImportLifecycleService;
 use App\Services\Queries\BookImportQueryService;
 use App\Services\Queries\BookImportRowQueryService;
 use Illuminate\Database\QueryException;
@@ -130,7 +131,7 @@ class BookImportsController extends Controller
         Request $request,
         BookImport $bookImport,
         ActiveLibraryService $activeLibrary,
-        BookImportCounterService $counters,
+        ImportCounterService $counters,
     ): BookImportResource {
         $library = $activeLibrary->requireActiveLibrary($request->user());
         abort_unless($bookImport->library_id === $library->id, 404);
@@ -226,23 +227,34 @@ class BookImportsController extends Controller
         Request $request,
         BookImport $bookImport,
         ActiveLibraryService $activeLibrary,
-        BookImportLifecycleService $lifecycle,
+        ImportLifecycleService $lifecycle,
     ): BookImportResource {
         $this->ensureActiveLibraryScope($request, $bookImport, $activeLibrary);
 
-        return new BookImportResource($lifecycle->cancel($bookImport)->load(['library', 'user']));
+        return new BookImportResource($lifecycle->cancel($bookImport, $this->lifecycleConfig())->load(['library', 'user']));
     }
 
     public function destroy(
         Request $request,
         BookImport $bookImport,
         ActiveLibraryService $activeLibrary,
-        BookImportLifecycleService $lifecycle,
+        ImportLifecycleService $lifecycle,
     ): JsonResponse {
         $this->ensureActiveLibraryScope($request, $bookImport, $activeLibrary);
-        $lifecycle->delete($bookImport);
+        $lifecycle->delete($bookImport, $this->lifecycleConfig());
 
         return response()->json(status: 204);
+    }
+
+    private function lifecycleConfig(): ImportLifecycleConfigDTO
+    {
+        return new ImportLifecycleConfigDTO(
+            (string) config('book_imports.disk'),
+            (string) config('book_imports.log_channel'),
+            'book_imports',
+            'book_import',
+            'book_import_id',
+        );
     }
 
     /**

@@ -18,6 +18,10 @@ Schedule::command('book-imports:recover')
     ->everyMinute()
     ->withoutOverlapping();
 
+Schedule::command('user-imports:recover')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 Schedule::command('notifications:reservation-expiring')
     ->hourly()
     ->withoutOverlapping();

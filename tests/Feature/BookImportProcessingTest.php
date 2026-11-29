@@ -6,7 +6,7 @@ use App\Enums\BookImportModeEnum;
 use App\Enums\ImportRowStatusEnum;
 use App\Enums\ImportStatusEnum;
 use App\Enums\IsbnLookupStatusEnum;
-use App\Exceptions\BookImportLeaseLostException;
+use App\Exceptions\ImportLeaseLostException;
 use App\Jobs\PrepareBookImportJob;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\Author;
@@ -17,10 +17,10 @@ use App\Models\BookImportRow;
 use App\Models\BookInventorySequence;
 use App\Models\Category;
 use App\Models\Library;
-use App\Services\BookImports\BookImportLeaseService;
 use App\Services\BookImports\BookImportRowProcessor;
 use App\Services\BookImports\BookImportStartService;
 use App\Services\BookService;
+use App\Services\Imports\ImportLeaseService;
 use App\Services\InventoryNumberService;
 use App\Services\Isbn\BookMetadata;
 use App\Services\Isbn\IsbnMetadataService;
@@ -50,6 +50,22 @@ function processingRow(BookImport $import, array $payload = [], array $attribute
         'inventory_number' => $payload['inventory_number'] ?? null,
         ...$attributes,
     ]);
+}
+
+function claimBookImportLease(BookImport $import, BookImportModeEnum $mode): ?string
+{
+    return app(ImportLeaseService::class)->claimProcessing(
+        BookImport::class,
+        $import->id,
+        fn (BookImport $import): bool => ! $import->rows()->whereNotNull('processing_requested_at')
+            ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])
+            ->where(fn ($query) => $query->where('attempt_mode', '!=', $mode)->orWhereNull('attempt_mode'))
+            ->exists(),
+        fn (BookImport $import) => $import->rows()->whereNotNull('processing_requested_at')
+            ->where('attempt_mode', $mode)
+            ->where('status', ImportRowStatusEnum::Processing)
+            ->update(['status' => ImportRowStatusEnum::Pending]),
+    );
 }
 
 function processingMetadata(?BookMetadata $metadata = null): void
@@ -262,7 +278,7 @@ test('copy failure rolls back new book authors categories and sequence without p
     $failed = processingRow($import, ['seq_number' => 12, 'category' => 'New / Category']);
     $good = processingRow($import, ['category' => 'New / Category']);
     app(BookImportStartService::class)->start($import, [$failed->id, $good->id]);
-    $token = app(BookImportLeaseService::class)->claim($import->id, BookImportModeEnum::IsbnCheck);
+    $token = claimBookImportLease($import, BookImportModeEnum::IsbnCheck);
     $processor = app(BookImportRowProcessor::class);
     $processor->process($import->id, $failed->id, $token);
 
@@ -301,19 +317,18 @@ test('lease takeover discards stale external metadata and retries interrupted wo
     $import = processingImport();
     $row = processingRow($import);
     app(BookImportStartService::class)->start($import, [$row->id]);
-    $leases = app(BookImportLeaseService::class);
-    $oldToken = $leases->claim($import->id, BookImportModeEnum::IsbnCheck);
+    $oldToken = claimBookImportLease($import, BookImportModeEnum::IsbnCheck);
     $newToken = null;
     $service = Mockery::mock(IsbnMetadataService::class);
-    $service->shouldReceive('lookupForImport')->once()->andReturnUsing(function () use ($import, $leases, &$newToken) {
+    $service->shouldReceive('lookupForImport')->once()->andReturnUsing(function () use ($import, &$newToken) {
         $import->update(['lease_expires_at' => now()->subSecond()]);
-        $newToken = $leases->claim($import->id, BookImportModeEnum::IsbnCheck);
+        $newToken = claimBookImportLease($import, BookImportModeEnum::IsbnCheck);
 
         return new IsbnLookupResultDTO(IsbnLookupStatusEnum::Found, new BookMetadata('nbs', title: 'Stale title'));
     });
     app()->instance(IsbnMetadataService::class, $service);
     expect(fn () => app(BookImportRowProcessor::class)->process($import->id, $row->id, $oldToken))
-        ->toThrow(BookImportLeaseLostException::class);
+        ->toThrow(ImportLeaseLostException::class);
     expect(BookCopy::count())->toBe(0)->and($row->fresh()->status)->toBe(ImportRowStatusEnum::Pending)
         ->and($row->fresh()->attempts)->toBe(1)->and($row->fresh()->completed_attempts)->toBe(0);
     processingMetadata();
@@ -360,7 +375,7 @@ test('failed callback never overwrites a live owner and does not invent attempts
     $unstarted = processingRow($import);
     $started = processingRow($import);
     app(BookImportStartService::class)->start($import, [$unstarted->id, $started->id]);
-    app(BookImportLeaseService::class)->claim($import->id, BookImportModeEnum::IsbnCheck);
+    claimBookImportLease($import, BookImportModeEnum::IsbnCheck);
     $started->update(['status' => ImportRowStatusEnum::Processing, 'attempts' => 1]);
     (new ProcessBookImportJob($import->id))->failed(new RuntimeException('worker failed'));
     expect($import->fresh()->status)->toBe(ImportStatusEnum::Processing);

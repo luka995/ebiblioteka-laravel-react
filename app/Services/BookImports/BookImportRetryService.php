@@ -9,6 +9,7 @@ use App\Enums\ImportStatusEnum;
 use App\Jobs\ProcessBookImportJob;
 use App\Models\BookImport;
 use App\Services\DatabaseExceptionService;
+use App\Services\Imports\ImportCounterService;
 use App\Services\Queries\BookImportRowQueryService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class BookImportRetryService
 {
     public function __construct(
         private readonly BookImportRowQueryService $rows,
-        private readonly BookImportCounterService $counters,
+        private readonly ImportCounterService $counters,
         private readonly DatabaseExceptionService $databaseErrors,
     ) {}
 

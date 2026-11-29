@@ -3,9 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookImportFailureEnum;
-use App\Enums\ImportStatusEnum;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -36,29 +34,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'started_at',
     'finished_at',
 ])]
-class BookImport extends Model
+class BookImport extends ImportRecord
 {
     protected function casts(): array
     {
-        return [
-            'status' => ImportStatusEnum::class,
+        return parent::casts() + [
             'failure_code' => BookImportFailureEnum::class,
             'file_size' => 'integer',
             'has_inventory_column' => 'boolean',
             'headers' => 'array',
             'column_map' => 'array',
-            'total_rows' => 'integer',
-            'pending_rows' => 'integer',
-            'processing_rows' => 'integer',
-            'preparation_failed_rows' => 'integer',
-            'import_failed_rows' => 'integer',
-            'processed_rows' => 'integer',
-            'imported_rows' => 'integer',
-            'failed_rows' => 'integer',
-            'completed_attempts' => 'integer',
-            'lease_expires_at' => 'datetime',
-            'started_at' => 'datetime',
-            'finished_at' => 'datetime',
         ];
     }
 
@@ -84,5 +69,12 @@ class BookImport extends Model
     public function rows(): HasMany
     {
         return $this->hasMany(BookImportRow::class);
+    }
+
+    public function hasImportedOutput(): bool
+    {
+        return $this->imported_rows > 0 || $this->rows()
+            ->where(fn ($query) => $query->whereNotNull('book_id')->orWhereNotNull('book_copy_id'))
+            ->exists();
     }
 }
