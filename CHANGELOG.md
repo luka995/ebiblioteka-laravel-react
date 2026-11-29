@@ -1,5 +1,22 @@
 # Changelog
 
+## [29.11.2026] Uvoz korisnika: faza 2 — modeli, priprema i zajednički import servisi
+
+### Added
+
+- `user_imports` i `user_import_rows` tabele i modeli `UserImport` i `UserImportRow`, sa statusima, brojačima, lease tokenom i vezama na biblioteku, korisnika i redove.
+- `PrepareUserImportJob` za streaming pripremu XLSX-a, čuvanje sirovih redova, validaciju i prelazak u status `ready`.
+- `user-imports:recover` komanda i scheduler za nastavak prekinute pripreme.
+- Zajednički `ImportRecord`, `ImportLifecycleConfigDTO`, `ImportLeaseService`, `ImportCounterService` i `ImportLifecycleService`.
+- Uvoz knjiga prebačen na zajedničke lease, counter i lifecycle servise.
+- `user-imports` disk i zajednički `imports` config za lease i recovery.
+
+### Tests
+
+- `UserImportPreparationTest` i `UserImportLifecycleTest` za pripremu, lease i lifecycle uvoza korisnika.
+- Ažurirani testovi uvoza knjiga nakon izdvajanja zajedničkih servisa.
+- Fokusirani import testovi: 67 prolazi / 474 assertiona.
+
 ## [29.11.2026] Uvoz korisnika: faza 1 — šablon i mapper
 
 ### Added
@@ -10,7 +27,7 @@
 - `UserImportCredentialsService` generiše nasumičnu lozinku; email se ne generiše. Ako email nije unet, nalog se kreira bez njega, a administrator ga može dopuniti kasnije.
 - `users.email` je nullable, a izmena korisnika dozvoljava da email ostane prazan dok ga administrator ne unese.
 - Prijava je omogućena email-om ili korisničkim imenom, pa se korisnici bez email-a mogu prijaviti svojim username-om.
-- `UserImportStatusEnum`, `UserImportRowStatusEnum`, `UserImportFailureStageEnum`, `UserImportFailureEnum`, `UserImportRowDataDTO` i prateće exception klase.
+- `ImportStatusEnum`, `ImportRowStatusEnum`, `ImportFailureStageEnum`, `UserImportFailureEnum`, `UserImportRowDataDTO` i prateće exception klase.
 - Prevodi `user_imports` na srpskom latinici, srpskoj ćirilici i engleskom.
 
 ### Tests
