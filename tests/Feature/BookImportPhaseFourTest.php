@@ -81,6 +81,9 @@ test('rows endpoint paginates but returns full filtered counts and start selects
         ->assertJsonPath('meta.matching_pending_rows', 204)
         ->assertJsonPath('meta.matching_failed_rows', 1)
         ->assertJsonCount(2, 'data');
+    $request->getJson("/api/v1/book-imports/{$import->id}/rows?status=unknown")->assertUnprocessable();
+    $request->getJson("/api/v1/book-imports/{$import->id}/rows?attempt_mode=unknown")->assertUnprocessable();
+    $request->getJson("/api/v1/book-imports/{$import->id}/rows?page=0")->assertUnprocessable();
 
     $request->postJson("/api/v1/book-imports/{$import->id}/start", [
         'mode' => 'excel_direct',

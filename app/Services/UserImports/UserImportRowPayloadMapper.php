@@ -16,8 +16,12 @@ class UserImportRowPayloadMapper
     /**
      * @param  array<int, Cell>  $cells
      */
-    public function map(array $cells, int $rowNumber, ExcelImportHeaderMapDTO $header): ?UserImportRowDataDTO
-    {
+    public function map(
+        array $cells,
+        int $rowNumber,
+        ExcelImportHeaderMapDTO $header,
+        bool $requireIdentity = true,
+    ): ?UserImportRowDataDTO {
         $payload = [];
         $invalidField = null;
         $hasData = false;
@@ -80,13 +84,13 @@ class UserImportRowPayloadMapper
         $failure = null;
         $failureField = null;
 
-        if (! filled($payload['first_name'] ?? null)) {
+        if ($requireIdentity && ! filled($payload['first_name'] ?? null)) {
             $failure = UserImportFailureEnum::MissingFirstName;
             $failureField = 'first_name';
-        } elseif (! filled($payload['last_name'] ?? null)) {
+        } elseif ($requireIdentity && ! filled($payload['last_name'] ?? null)) {
             $failure = UserImportFailureEnum::MissingLastName;
             $failureField = 'last_name';
-        } elseif (! filled($payload['username'] ?? null)) {
+        } elseif ($requireIdentity && ! filled($payload['username'] ?? null)) {
             $failure = UserImportFailureEnum::MissingUsername;
             $failureField = 'username';
         } elseif ($invalidField !== null) {

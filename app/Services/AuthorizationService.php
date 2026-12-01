@@ -19,6 +19,7 @@ use App\Models\SchoolClass;
 use App\Models\SchoolYear;
 use App\Models\Tag;
 use App\Models\User;
+use App\Models\UserImport;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -78,6 +79,7 @@ class AuthorizationService
             'books' => $this->collectionPermissions($actor, Book::class),
             'book_copies' => $this->collectionPermissions($actor, BookCopy::class),
             'book_imports' => $this->collectionPermissions($actor, BookImport::class),
+            'user_imports' => $this->collectionPermissions($actor, UserImport::class),
             'inventory_books' => $this->collectionPermissions($actor, InventoryBook::class),
             'barcode_print_jobs' => $this->collectionPermissions($actor, BarcodePrintJob::class),
             'news' => $this->collectionPermissions($actor, News::class),

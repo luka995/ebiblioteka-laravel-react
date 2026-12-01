@@ -253,7 +253,9 @@
       "role": "Улога",
       "libraries": "Библиотеке",
       "barcode": "Бар-код",
-      "created": "Креиран"
+      "created": "Креиран",
+      "tags": "Тагови",
+      "class": "Одељење"
     },
     "formTitle": "Нови корисник",
     "formSubtitle": "Отворите налог у оквиру библиотеке.",
@@ -314,7 +316,8 @@
     "theme": {
       "light": "Светла",
       "dark": "Тамна",
-      "system": "Систем"
+      "system": "Систем",
+      "toggle": "Пребаци тему"
     },
     "superAdmins": {
       "title": "Глобални суперадминистратори",
@@ -686,7 +689,9 @@
     "none": "Без",
     "yes": "Да",
     "no": "Не",
-    "change": "Промени"
+    "change": "Промени",
+    "saving": "Чување...",
+    "confirm": "Потврди"
   },
   "pagination": {
     "showing": "Приказ {{from}}–{{to}} од {{total}}",
@@ -1402,6 +1407,187 @@
       "completed": "Увоз је завршен.",
       "completedWithErrors": "Увоз је завршен, али неки редови нису успешно обрађени.",
       "failed": "Обрада увоза није успела."
+    }
+  },
+  "userImports": {
+    "title": "Увоз ученика",
+    "subtitle": "Увоз ученика и корисника библиотеке из Excel фајла.",
+    "activeLibraryRequired": "Изаберите активну библиотеку за увоз ученика.",
+    "backToUsers": "Назад на кориснике",
+    "backToImports": "Назад на увозе",
+    "retry": "Покушај поново",
+    "emptyTitle": "Још нема увоза ученика",
+    "emptyText": "Отпремите .xlsx фајл да бисте припремили преглед.",
+    "rowCounts": "{{pending}} на чекању · {{imported}} увезено · {{failed}} неуспешно / {{total}} укупно",
+    "status": {
+      "pending": "Припрема прегледа",
+      "ready": "Спремно за увоз",
+      "processing": "У обради",
+      "completed": "Завршено",
+      "completed_with_errors": "Завршено са грешкама",
+      "failed": "Неуспешно",
+      "cancelled": "Отказано"
+    },
+    "rowStatus": {
+      "pending": "На чекању",
+      "processing": "У обради",
+      "imported": "Увезено",
+      "failed": "Неуспешно"
+    },
+    "failureStages": {
+      "preparation": "Припрема",
+      "processing": "Увоз"
+    },
+    "failureCodes": {
+      "missing_first_name": "Име није унето",
+      "missing_last_name": "Презиме није унето",
+      "missing_username": "Корисничко име није унето",
+      "invalid_email": "Неисправан email",
+      "invalid_username": "Неисправно корисничко име",
+      "invalid_jmbg": "Неисправан ЈМБГ",
+      "duplicate_email": "Email је већ заузет",
+      "duplicate_username": "Корисничко име је већ заузето",
+      "duplicate_jmbg": "ЈМБГ је већ заузет",
+      "account_inactive": "Налог је деактивиран",
+      "ambiguous_identity": "Идентитет одговара већем броју налога",
+      "identity_conflict": "Идентификатори припадају различитим налозима",
+      "invalid_class_grade": "Разред није могуће одредити",
+      "missing_school_year": "Школска година није сачувана",
+      "missing_actor": "Корисник који је покренуо увоз није пронађен",
+      "class_inactive": "Одељење није активно",
+      "user_creation_failed": "Креирање корисника није успело",
+      "membership_failed": "Додавање чланства није успело",
+      "barcode_generation_failed": "Генерисање баркода није успело",
+      "class_creation_failed": "Креирање одељења није успело",
+      "class_enrollment_failed": "Упис у одељење није успео",
+      "tag_creation_failed": "Креирање тага није успело",
+      "invalid_field_value": "Неисправна вредност поља",
+      "file_unreadable": "Фајл није могуће прочитати",
+      "missing_columns": "Недостају обавезне колоне",
+      "duplicate_headers": "Дуплирана заглавља колона",
+      "no_rows": "Фајл не садржи податке",
+      "too_many_rows": "Прекорачен је максималан број редова",
+      "job_failed": "Обрада није успела",
+      "unexpected_error": "Неочекивана грешка"
+    },
+    "fields": {
+      "first_name": "Име",
+      "last_name": "Презиме",
+      "username": "Корисничко име",
+      "email": "Email",
+      "jmbg": "ЈМБГ",
+      "address": "Адреса",
+      "city": "Место",
+      "post_code": "Поштански број",
+      "class": "Одељење",
+      "tags": "Тагови"
+    },
+    "columns": {
+      "file": "Фајл",
+      "status": "Статус",
+      "rows": "Редови",
+      "requestedBy": "Покренуо",
+      "createdAt": "Креирано"
+    },
+    "upload": {
+      "button": "Увоз ученика",
+      "title": "Увоз ученика",
+      "description": "Отпремите .xlsx фајл. Чита се први лист; заглавље је у реду 14.",
+      "fileLabel": "Excel фајл",
+      "xlsxOnly": "Подржани су само .xlsx фајлови.",
+      "success": "Фајл је отпремљен. Припрема се преглед...",
+      "guidance": "Обавезно: име, презиме, корисничко име. Опционо: email, ЈМБГ, адреса, место, поштански број, одељење и тагови.",
+      "activeYearGuidance": "Активна школска година се чува уз увоз. Одељења која недостају креирају се у тој години.",
+      "uploading": "Отпремање...",
+      "submit": "Отпреми и припреми",
+      "preparing": "Припрема прегледа...",
+      "preparingDescription": "Редови се читају и проверавају. Можете напустити страницу; обрада се наставља у позадини.",
+      "preparationFailed": "Припрема прегледа није успела."
+    },
+    "detail": {
+      "subtitle": "{{library}} · школска година {{schoolYear}} · лист {{sheet}}"
+    },
+    "summary": {
+      "total": "Укупно",
+      "available": "Доступно",
+      "preparationFailed": "Неуспешна припрема",
+      "processing": "У обради",
+      "imported": "Увезено",
+      "importFailed": "Неуспешан увоз"
+    },
+    "actions": {
+      "cancel": "Откажи увоз",
+      "delete": "Обриши увоз",
+      "cancelled": "Увоз је отказан.",
+      "deleted": "Увоз је обрисан.",
+      "cancelTitle": "Отказати увоз?",
+      "cancelDescription": "Увоз ће бити заустављен, а фајл сачуван до брисања.",
+      "deleteTitle": "Обрисати увоз?",
+      "deleteDescription": "Увоз, његови редови и фајл биће обрисани. Увезени корисници се не бришу."
+    },
+    "filters": {
+      "status": "Статус",
+      "allStatuses": "Сви статуси",
+      "failureCode": "Грешка",
+      "allFailureCodes": "Све грешке",
+      "search": "Претрага",
+      "searchPlaceholder": "Име, корисничко име, email, ЈМБГ, одељење или баркод..."
+    },
+    "selection": {
+      "targetStatus": "Статус редова",
+      "pending": "На чекању",
+      "failed": "Неуспешни",
+      "allSelected": "Изабрано је свих {{count}} одговарајућих редова.",
+      "selected": "Изабрано редова: {{count}}.",
+      "clear": "Очисти",
+      "start": "Покрени увоз",
+      "retry": "Покушај неуспешне",
+      "statusFilterConflict": "Очистите филтер статуса или изаберите одговарајући статус.",
+      "selectAllMatching": "Изабери свих {{count}} одговарајућих редова",
+      "selectRow": "Изабери ред {{row}}",
+      "startTitle": "Покренути увоз изабраних редова?",
+      "retryTitle": "Поновити изабране неуспешне редове?",
+      "confirm": "{{count}} редова биће обрађено у позадини.",
+      "accepted": "{{count}} редова је прихваћено за обраду."
+    },
+    "rows": {
+      "dataView": "Приказ података",
+      "originalData": "Оригинални Excel",
+      "effectiveData": "Ефективни унос",
+      "resolvedData": "Резултат обраде",
+      "previewCorrection": "(исправка у прегледу)",
+      "edit": "Измени ред",
+      "editTitle": "Измена реда {{row}}",
+      "editDescription": "Измене се чувају само у прегледу; оригинални Excel остаје непромењен.",
+      "tagsHint": "Тагове раздвојите запетама.",
+      "saved": "Ред је сачуван.",
+      "empty": "Ниједан ред не одговара филтерима.",
+      "perPage": "Редова по страници"
+    },
+    "table": {
+      "row": "Ред",
+      "status": "Статус",
+      "failure": "Грешка",
+      "barcode": "Баркод",
+      "user": "Корисник",
+      "actions": "Акције"
+    },
+    "notifications": {
+      "completed": "Увоз је завршен.",
+      "completedWithErrors": "Увоз је завршен, али неки редови нису успели.",
+      "failed": "Увоз није успео."
+    }
+  },
+  "imports": {
+    "preparation": {
+      "queuedDescription": "Увоз је сачуван и чека обраду података у позадини.",
+      "preparingDescription": "Редови се читају и проверавају. Можете напустити страницу; обрада се наставља у позадини.",
+      "stalledTitle": "Припрема не напредује",
+      "stalledDescription": "Припрема није почела или је прекинута. Покушајте поново или обавестите администратора система.",
+      "retry": "Покушај поново",
+      "retrySuccess": "Припрема је поново покренута.",
+      "elapsed": "Протекло: {{seconds}}s",
+      "preparing": "Припрема прегледа..."
     }
   }
 }

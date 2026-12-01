@@ -68,6 +68,7 @@ export interface User {
   libraries?: Array<{ id: number; name: string; role: RoleValue; role_label: string }>
   deactivated_libraries?: Array<{ id: number; name: string; role: RoleValue; role_label: string }>
   tags?: Array<{ id: number; name: string; library_id: number }>
+  class?: { id: number; name: string; grade?: number } | null
   reservations?: Reservation[]
   can?: ResourceCan
 }
@@ -410,6 +411,8 @@ export type BookImportField =
   | 'price'
   | 'notice'
 
+export type ImportPreparationState = 'queued' | 'preparing' | 'queued_stalled' | 'running_stalled' | 'ready' | 'failed' | 'cancelled'
+
 export interface BookImport {
   id: number
   library_id: number
@@ -420,6 +423,11 @@ export interface BookImport {
   sheet_name: string | null
   status: BookImportStatus
   status_label: string
+  preparation_state: ImportPreparationState
+  preparation_state_label: string
+  preparation_message: string | null
+  preparation_elapsed_seconds: number
+  can_retry_preparation: boolean
   has_inventory_column: boolean
   headers: string[]
   column_map: Record<string, number>
@@ -477,6 +485,133 @@ export interface BookImportRow {
 }
 
 export interface BookImportSelectionResponse {
+  data: {
+    id: number
+    selected_rows: number
+  }
+}
+
+export type UserImportStatus = 'pending' | 'ready' | 'processing' | 'completed' | 'completed_with_errors' | 'failed' | 'cancelled'
+export type UserImportRowStatus = 'pending' | 'processing' | 'imported' | 'failed'
+export type UserImportFailureStage = 'preparation' | 'processing'
+export type UserImportFailureCode =
+  | 'missing_first_name'
+  | 'missing_last_name'
+  | 'missing_username'
+  | 'invalid_email'
+  | 'invalid_username'
+  | 'invalid_jmbg'
+  | 'duplicate_email'
+  | 'duplicate_username'
+  | 'duplicate_jmbg'
+  | 'account_inactive'
+  | 'ambiguous_identity'
+  | 'identity_conflict'
+  | 'invalid_class_grade'
+  | 'missing_school_year'
+  | 'missing_actor'
+  | 'class_inactive'
+  | 'user_creation_failed'
+  | 'membership_failed'
+  | 'barcode_generation_failed'
+  | 'class_creation_failed'
+  | 'class_enrollment_failed'
+  | 'tag_creation_failed'
+  | 'invalid_field_value'
+  | 'file_unreadable'
+  | 'missing_columns'
+  | 'duplicate_headers'
+  | 'no_rows'
+  | 'too_many_rows'
+  | 'job_failed'
+  | 'unexpected_error'
+
+export type UserImportField =
+  | 'first_name'
+  | 'last_name'
+  | 'username'
+  | 'email'
+  | 'jmbg'
+  | 'address'
+  | 'city'
+  | 'post_code'
+  | 'class'
+  | 'tags'
+
+export interface UserImport {
+  id: number
+  library_id: number
+  library_name?: string | null
+  school_year_id: number | null
+  school_year_name?: string | null
+  requested_by?: string | null
+  original_filename: string
+  file_size: number
+  sheet_name: string | null
+  status: UserImportStatus
+  status_label: string
+  preparation_state: ImportPreparationState
+  preparation_state_label: string
+  preparation_message: string | null
+  preparation_elapsed_seconds: number
+  can_retry_preparation: boolean
+  headers: string[]
+  column_map: Record<string, number>
+  total_rows: number
+  pending_rows: number
+  processing_rows: number
+  preparation_failed_rows: number
+  import_failed_rows: number
+  processed_rows: number
+  imported_rows: number
+  failed_rows: number
+  completed_attempts: number
+  failure_code: UserImportFailureCode | null
+  failure_message: string | null
+  started_at: string | null
+  finished_at: string | null
+  created_at: string
+  can?: {
+    view: boolean
+    cancel: boolean
+    delete: boolean
+  }
+}
+
+export interface UserImportRow {
+  id: number
+  row_number: number
+  status: UserImportRowStatus
+  status_label: string
+  raw_payload: Record<string, unknown>
+  input_overrides: Record<string, unknown>
+  input_version: number
+  effective_input: Record<string, unknown>
+  resolved_payload: Record<string, unknown> | null
+  field_sources: Record<string, unknown> | null
+  first_name: string | null
+  last_name: string | null
+  username: string | null
+  email: string | null
+  jmbg: string | null
+  class_name: string | null
+  class_id: number | null
+  tags: string[]
+  bar_code: string | null
+  user_id: number | null
+  assigned_user: string | null
+  failure_stage: UserImportFailureStage | null
+  failure_stage_label: string | null
+  failure_code: UserImportFailureCode | null
+  failure_code_label: string | null
+  failure_message: string | null
+  attempts: number
+  completed_attempts: number
+  processed_at: string | null
+  created_at: string
+}
+
+export interface UserImportSelectionResponse {
   data: {
     id: number
     selected_rows: number

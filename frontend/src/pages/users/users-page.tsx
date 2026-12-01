@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Barcode, Eye, Filter, Pencil, Plus, Power, Printer, Tag, UserX } from 'lucide-react'
+import { Barcode, Eye, FileSpreadsheet, Filter, Pencil, Plus, Power, Printer, Tag, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -158,18 +158,28 @@ export function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="font-brand-heading text-2xl font-bold tracking-tight">{t('users.title')}</h2>
-        {can('users.create') ? (
-          <Button
-            variant="brand"
-            onClick={() => {
-              setEditingUser(null)
-              setModalOpen(true)
-            }}
-          >
-            <Plus />
-            {t('users.add')}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {can('user_imports.create') ? (
+            <Button asChild variant="outline">
+              <Link to="/users/imports">
+                <FileSpreadsheet />
+                {t('userImports.upload.button')}
+              </Link>
+            </Button>
+          ) : null}
+          {can('users.create') ? (
+            <Button
+              variant="brand"
+              onClick={() => {
+                setEditingUser(null)
+                setModalOpen(true)
+              }}
+            >
+              <Plus />
+              {t('users.add')}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       <div className="flex items-center gap-2">
@@ -309,6 +319,8 @@ export function UsersPage() {
                 <SortableTableHead column="libraries" sort={sort} direction={direction} onSort={onSort} className="px-4">
                   {t('users.columns.libraries')}
                 </SortableTableHead>
+                <TableHead className="px-4">{t('users.columns.tags')}</TableHead>
+                <TableHead className="px-4">{t('users.columns.class')}</TableHead>
                 <SortableTableHead column="bar_code" sort={sort} direction={direction} onSort={onSort} className="px-4">
                   {t('users.columns.barcode')}
                 </SortableTableHead>
@@ -338,6 +350,10 @@ export function UsersPage() {
                   <TableCell className="px-4 text-muted-foreground">
                     {item.libraries?.map((library) => `${library.name} (${library.role_label})`).join(', ') || '—'}
                   </TableCell>
+                  <TableCell className="px-4 text-muted-foreground">
+                    {item.tags?.length ? item.tags.map((tag) => tag.name).join(', ') : '—'}
+                  </TableCell>
+                  <TableCell className="px-4 text-muted-foreground">{item.class?.name ?? '—'}</TableCell>
                   <TableCell className="px-4 font-mono text-xs text-muted-foreground">{item.bar_code ?? '—'}</TableCell>
                   <TableCell className="px-4">
                     <div className="flex items-center justify-end gap-1">
@@ -391,7 +407,7 @@ export function UsersPage() {
               ))}
               {!usersQuery.data?.data.length ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                     {t('users.empty')}
                   </TableCell>
                 </TableRow>

@@ -35,6 +35,8 @@ return [
         'ambiguous_identity' => 'The identity matches multiple existing accounts',
         'identity_conflict' => 'The username, email, and JMBG do not belong to the same account',
         'invalid_class_grade' => 'The class grade cannot be determined from the class name',
+        'missing_school_year' => 'The active school year is not stored on the import',
+        'missing_actor' => 'The user who started the import could not be found',
         'class_inactive' => 'The class is not active',
         'user_creation_failed' => 'User creation failed',
         'membership_failed' => 'Membership creation failed',

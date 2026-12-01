@@ -4,7 +4,6 @@ namespace App\Jobs;
 
 use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
-use App\Enums\ImportFailureStageEnum;
 use App\Enums\ImportRowStatusEnum;
 use App\Enums\ImportStatusEnum;
 use App\Exceptions\ImportLeaseLostException;
@@ -13,17 +12,13 @@ use App\Models\BookImport;
 use App\Services\BookImports\BookImportRowProcessor;
 use App\Services\Imports\ImportCounterService;
 use App\Services\Imports\ImportLeaseService;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Traits\Localizable;
 use LogicException;
 use Throwable;
 
-class ProcessBookImportJob implements ShouldQueue
+class ProcessBookImportJob extends ProcessImportJob
 {
-    use Localizable;
     use Queueable;
 
     public int $tries;
@@ -38,6 +33,31 @@ class ProcessBookImportJob implements ShouldQueue
         $this->timeout = (int) config('book_imports.timeout');
         $this->locale = in_array(app()->getLocale(), SetLocale::LOCALES, true) ? app()->getLocale() : SetLocale::DEFAULT;
         $this->onQueue(config('book_imports.queue'));
+    }
+
+    protected function importModelClass(): string
+    {
+        return BookImport::class;
+    }
+
+    protected function importId(): int
+    {
+        return $this->bookImportId;
+    }
+
+    protected function importType(): string
+    {
+        return 'book';
+    }
+
+    protected function locale(): string
+    {
+        return $this->locale;
+    }
+
+    protected function failureCode(): BookImportFailureEnum
+    {
+        return BookImportFailureEnum::JobFailed;
     }
 
     public function handle(ImportLeaseService $leases, BookImportRowProcessor $processor, ImportCounterService $counters): void
@@ -145,52 +165,6 @@ class ProcessBookImportJob implements ShouldQueue
                 throw $e;
             }
         });
-    }
-
-    public function failed(?Throwable $exception): void
-    {
-        Log::channel(config('book_imports.log_channel'))->error('book_import.queue_failed', [
-            'book_import_id' => $this->bookImportId, 'exception' => $exception === null ? null : $exception::class,
-        ]);
-        $this->withLocale($this->locale, fn () => DB::transaction(function (): void {
-            $import = BookImport::lockForUpdate()->find($this->bookImportId);
-
-            if ($import === null || $import->status !== ImportStatusEnum::Processing) {
-                return;
-            }
-
-            if ($import->lease_expires_at?->isFuture()) {
-                Log::channel(config('book_imports.log_channel'))->warning('book_import.processing_failure_deferred', ['book_import_id' => $import->id]);
-
-                return;
-            }
-
-            $this->markFailed($import, app(ImportCounterService::class));
-            $import->update(['processing_token' => null, 'lease_expires_at' => null]);
-        }));
-    }
-
-    private function markFailed(BookImport $import, ImportCounterService $counters): void
-    {
-        $import->rows()->whereNotNull('processing_requested_at')
-            ->whereIn('status', [ImportRowStatusEnum::Pending, ImportRowStatusEnum::Processing])
-            ->update([
-                'status' => ImportRowStatusEnum::Failed,
-                'failure_stage' => ImportFailureStageEnum::Processing,
-                'failure_code' => BookImportFailureEnum::JobFailed,
-                'failure_message' => BookImportFailureEnum::JobFailed->getLabel(),
-                'completed_attempts' => DB::raw("completed_attempts + CASE WHEN status = 'processing' THEN 1 ELSE 0 END"),
-                'processing_requested_at' => null,
-                'processed_at' => now(),
-            ]);
-        $counters->update($import);
-        $import->update([
-            'status' => ImportStatusEnum::Failed,
-            'failure_code' => BookImportFailureEnum::JobFailed,
-            'failure_message' => BookImportFailureEnum::JobFailed->getLabel(),
-            'finished_at' => now(),
-        ]);
-        Log::channel(config('book_imports.log_channel'))->error('book_import.processing_failed', ['book_import_id' => $import->id]);
     }
 
     private function lookupBudget(): float

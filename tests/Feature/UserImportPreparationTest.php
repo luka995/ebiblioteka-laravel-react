@@ -6,6 +6,7 @@ use App\Enums\ImportStatusEnum;
 use App\Enums\UserImportFailureEnum;
 use App\Jobs\PrepareUserImportJob;
 use App\Models\Library;
+use App\Models\User;
 use App\Models\UserImport;
 use App\Services\ExcelImports\ExcelImportReader;
 use App\Services\Imports\ImportCounterService;
@@ -39,6 +40,7 @@ function pendingUserImport(array $attributes = []): UserImport
 {
     return UserImport::create([
         'library_id' => Library::factory()->create()->id,
+        'user_id' => User::factory()->create()->id,
         'original_filename' => 'users.xlsx',
         'file_path' => 'users.xlsx',
         'file_size' => 100,
@@ -83,6 +85,30 @@ test('preparation stores parsed user rows and counter state without processing a
         ->and($rows[1]->failure_stage)->toBe(ImportFailureStageEnum::Preparation)
         ->and($rows[1]->failure_code)->toBe(UserImportFailureEnum::MissingUsername)
         ->and($rows[0]->user_id)->toBeNull();
+});
+
+test('preparation marks duplicate identities within the file as failed', function () {
+    $filePath = userImportWorkbook([
+        ['Ime', 'Prezime', 'Korisnicko ime', 'Email', 'JMBG'],
+        ['Ana', 'Anic', 'ana', 'ana@example.com', '0101990123456'],
+        ['Marko', 'Markovic', 'ana', 'marko@example.com', ''],
+        ['Jelena', 'Jovanovic', 'jelena', 'ana@example.com', ''],
+        ['Petar', 'Petrovic', 'petar', 'petar@example.com', '0101990123456'],
+    ]);
+    $import = pendingUserImport(['file_path' => $filePath]);
+
+    PrepareUserImportJob::dispatchSync($import->id);
+
+    $rows = $import->rows()->orderBy('row_number')->get();
+
+    expect($rows)->toHaveCount(4)
+        ->and($rows[0]->status)->toBe(ImportRowStatusEnum::Pending)
+        ->and($rows[1]->status)->toBe(ImportRowStatusEnum::Failed)
+        ->and($rows[1]->failure_code)->toBe(UserImportFailureEnum::DuplicateUsername)
+        ->and($rows[2]->status)->toBe(ImportRowStatusEnum::Failed)
+        ->and($rows[2]->failure_code)->toBe(UserImportFailureEnum::DuplicateEmail)
+        ->and($rows[3]->status)->toBe(ImportRowStatusEnum::Failed)
+        ->and($rows[3]->failure_code)->toBe(UserImportFailureEnum::DuplicateJmbg);
 });
 
 test('live preparation lease is not taken over', function () {

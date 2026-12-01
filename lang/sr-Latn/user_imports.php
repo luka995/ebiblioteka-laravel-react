@@ -35,6 +35,8 @@ return [
         'ambiguous_identity' => 'Identitet odgovara većem broju postojećih naloga',
         'identity_conflict' => 'Korisničko ime, email i JMBG ne pripadaju istom nalogu',
         'invalid_class_grade' => 'Razred nije moguće odrediti iz naziva odeljenja',
+        'missing_school_year' => 'Aktivna školska godina nije sačuvana na uvozu',
+        'missing_actor' => 'Korisnik koji je pokrenuo uvoz nije pronađen',
         'class_inactive' => 'Odeljenje nije aktivno',
         'user_creation_failed' => 'Kreiranje korisnika nije uspelo',
         'membership_failed' => 'Dodavanje članstva nije uspelo',

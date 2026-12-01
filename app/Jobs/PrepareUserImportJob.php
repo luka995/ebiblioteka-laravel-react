@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\DTOs\ExcelImportHeaderMapDTO;
 use App\DTOs\UserImportRowDataDTO;
 use App\Enums\ImportFailureStageEnum;
 use App\Enums\ImportRowStatusEnum;
@@ -77,6 +76,11 @@ class PrepareUserImportJob implements ShouldQueue
             $header = $reader->header($path, $mapper, (int) config('user_imports.header_scan_rows'))
                 ?? throw new UserImportFileException(UserImportFailureEnum::MissingColumns);
             $chunk = [];
+            $seen = [
+                'username' => [],
+                'email' => [],
+                'jmbg' => [],
+            ];
             $count = 0;
 
             foreach ($reader->rows($path, $header, $mapper) as $row) {
@@ -84,7 +88,7 @@ class PrepareUserImportJob implements ShouldQueue
                     throw new UserImportFileException(UserImportFailureEnum::TooManyRows);
                 }
 
-                $chunk[] = $this->record($row);
+                $chunk[] = $this->record($row, $seen);
 
                 if (count($chunk) >= config('user_imports.prepare_chunk_size')) {
                     if (! $this->flush($chunk, $token, $leases, $counters)) {
@@ -178,12 +182,39 @@ class PrepareUserImportJob implements ShouldQueue
     }
 
     /**
+     * @param  array<string, array<string, true>>  $seen
      * @return array<string, mixed>
      */
-    private function record(UserImportRowDataDTO $row): array
+    private function record(UserImportRowDataDTO $row, array &$seen): array
     {
         $payload = $row->payload;
         $failure = $row->failureCode;
+
+        if ($failure === null) {
+            foreach (['username', 'email', 'jmbg'] as $field) {
+                $value = $payload[$field] ?? null;
+
+                if (! filled($value)) {
+                    continue;
+                }
+
+                $key = $field === 'jmbg'
+                    ? (string) $value
+                    : mb_strtolower(trim((string) $value), 'UTF-8');
+
+                if (isset($seen[$field][$key])) {
+                    $failure = match ($field) {
+                        'username' => UserImportFailureEnum::DuplicateUsername,
+                        'email' => UserImportFailureEnum::DuplicateEmail,
+                        'jmbg' => UserImportFailureEnum::DuplicateJmbg,
+                    };
+
+                    break;
+                }
+
+                $seen[$field][$key] = true;
+            }
+        }
 
         return [
             'user_import_id' => $this->userImportId,

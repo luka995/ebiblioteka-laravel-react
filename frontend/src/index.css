@@ -24,9 +24,11 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-solid: var(--brand-solid);
+  --color-brand-solid-foreground: var(--brand-solid-foreground);
   --color-brand-soft: var(--brand-soft);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-foreground: var(--brand-accent-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -58,9 +60,12 @@
   --input: oklch(0.91 0.012 95);
   --ring: oklch(0.78 0.12 85);
 
+  /* --brand je "ink" (ikonice i tekst), --brand-solid je puna brand površina. */
   --brand: oklch(0.25 0.03 255);
-  --brand-foreground: oklch(0.985 0.01 95);
+  --brand-solid: oklch(0.25 0.03 255);
+  --brand-solid-foreground: oklch(0.985 0.01 95);
   --brand-accent: #ffd968;
+  --brand-accent-foreground: oklch(0.25 0.03 255);
   --brand-soft: #fff6d6;
 
   --sidebar: oklch(0.99 0.004 95);
@@ -92,9 +97,12 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
 
-  --brand: oklch(0.62 0.11 255);
-  --brand-foreground: oklch(0.985 0.01 95);
+  /* U dark temi ink ide u belo (kontra od crne), a solidne brand površine ostaju plave. */
+  --brand: var(--foreground);
+  --brand-solid: oklch(0.62 0.11 255);
+  --brand-solid-foreground: oklch(0.985 0.01 95);
   --brand-accent: #e6b83a;
+  --brand-accent-foreground: oklch(0.22 0.03 90);
   --brand-soft: oklch(0.28 0.05 90);
 
   --sidebar: oklch(0.16 0.004 270);

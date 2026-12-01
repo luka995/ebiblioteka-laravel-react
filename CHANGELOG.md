@@ -1,5 +1,65 @@
 # Changelog
 
+## [01.12.2026] Tema: validacija import lista i refaktorisanje API-ja i obrade
+
+### Changed
+
+- Dodat je zajednički `IndexRequest` za validaciju sortiranja i paginacije (`sort`, `direction`, `per_page`, `page`), uz specifične index request-e za uvoz knjiga i korisnika.
+- Dodati su request-i za redove oba importa; filteri se validiraju pre formiranja query DTO-a, a enum konverzije su izmeštene iz kontrolera. Arhitektura je dokumentovana u `AGENTS.md`.
+- `routes/api.php` je organizovan po controller/prefix grupama; standardne CRUD rute koriste eksplicitne `apiResource()->only()` akcije, dok su posebne rute definisane zasebno. Srpski komentari su prevedeni na engleski.
+- Refaktorisanje ruta je provereno poređenjem pre i posle: svih 161 API ruta zadržalo je iste metode, URI-jeve, imena, akcije i middleware.
+- `InteractsWithImportPreparation` sada koristi `HasImportPreparationFields` ugovor; metoda prima `ImportRecord` i korisnika umesto `Request`-a i ne pristupa `$this->resource`.
+- Dodat je `ProcessImportJob` za zajedničke `failed()` i `markFailed()` postupke; specifična obrada knjiga i korisnika ostala je u konkretnim job klasama. Dodat je test failure callback-a za uvoz korisnika.
+- Uklonjen je nekorišćeni `UserImport` parametar iz `UserImportUserResolver::resolve()` i eager-load upit koji je služio samo da prosledi taj parametar.
+- Dodata je ruta `POST /api/v1/book-imports/{id}/retry-preparation` i `BookImportPolicy::retryPreparation` za ponovno pokretanje pripreme uvoza knjiga.
+- `ImportLeaseService` koristi bezbedan default za `imports.lease_seconds` (minimum 1s), pa dugotrajni queue worker-i sa zastarelom konfiguracijom ne gube lease odmah.
+
+### Tests
+
+- PHP lint, Pint i `git diff --check` prolaze za refaktorisane fajlove; provera ruta potvrđuje očuvano ponašanje.
+- Feature testovi nisu stigli do asercija jer test okruženje ne može da razreši PostgreSQL host `ebiblioteka-postgres`.
+
+## [01.12.2026] Tema: ikonice i brand tekst u dark režimu
+
+### Changed
+
+- `frontend/src/index.css` — razdvojeni `--brand` (ink: ikonice i tekst) i `--brand-solid` (pune brand površine). U dark temi `--brand` prati `--foreground`, pa sve ikonice i `text-brand` tekstovi postaju beli umesto plavi; light tema ostaje vizuelno ista.
+- Dodati tokeni `--brand-solid`, `--brand-solid-foreground` i `--brand-accent-foreground`.
+- `button` brand varijanta, panel na login stranici i okvir ikonice u kartici odeljenja koriste `bg-brand-solid`; avatar na žutoj podlozi koristi tamni `text-brand-accent-foreground`.
+- Okviri `bg-brand-accent/25` i `bg-brand-soft` ostaju tamno-braon/olive, a ikonice u njima su bele.
+- `AppShell` dobija `ThemeToggle` u zaglavlju (sunce/mesec) koji menja `next-themes` temu; dodat je prevod `settings.theme.toggle` u sva tri jezika.
+
+### Tests
+
+- `npm run build` (tsc + vite) prolazi.
+
+## [30.11.2026] Uvoz korisnika: obrada, API i frontend
+
+### Added
+
+- `UserImportUserResolver` za prepoznavanje postojećih naloga po username-u, email-u i JMBG-u, povezivanje sa aktivnom bibliotekom i kreiranje novih korisnika sa nasumičnom lozinkom.
+- `UserImportClassResolver` i `UserImportTagResolver` za kreiranje/pronalaženje odeljenja i tagova, uz upis kroz enrollment/history logiku i obaveznog aktora importa.
+- `UserImportRowProcessor` i `ProcessUserImportJob` za obradu redova u transakciji, batch obradu, lease, retry i recovery.
+- `UserImportStartService`, `UserImportRetryService` i `UserImportRowEditService` sa selekcijom pojedinačnih ili svih odgovarajućih redova.
+- HTTP API `/api/v1/user-imports` za upload, listu, detalj, redove, start, retry, retry-preparation, izmene, cancel i delete.
+- `UserImportPolicy`, query servisi, resursi, request validacija i `user_imports` permisije.
+- Frontend stranice `/users/imports` i `/users/imports/:id`, upload dijalog, pregled, selekcija, modal izmene reda i praćenje obrade.
+- Kolone `Tagovi` i `Odeljenje` u listi korisnika, vezane za aktivnu biblioteku i aktivnu školsku godinu.
+- Zajednički `ImportPreparationStateService`, `ImportPreparationRetryService` i frontend `ImportPreparationOverlay` za knjige i korisnike; `preparation_state` zaustavlja večni spinner i nudi retry/cancel.
+- Migracije `2026_11_30_000001_add_field_sources_to_user_import_rows` i `2026_11_30_000002_require_user_import_actor`.
+- `PrepareUserImportJob` prepoznaje duplikate username-a, email-a i JMBG-a unutar istog fajla i označava ih kao failed redove pre obrade.
+- `UserImportRowPayloadMapper::map()` prima `requireIdentity` flag, a `field_sources` čuva poreklo svakog polja (Excel, izmena u pregledu ili postojeći korisnik).
+- `SchoolClassService::assignStudents()` dobija opcioni `requireStudentRole` flag za upis korisnika koji još nisu dobili ulogu studenta.
+- `UserImport::user()` uključuje soft-obrisane aktore (`withTrashed`), uz nove failure kodove `missing_school_year` i `missing_actor`.
+- `config/imports.php` dodaje pragove `preparation.queued_stall_seconds` i `preparation.running_stall_seconds`; `docs/primer-uvoza-korisnika-50.xlsx` je primer fajla za ručno testiranje uvoza.
+
+### Tests
+
+- `UserImport` testovi: 55 prolazi / 297 assertiona.
+- Dodati su `UserImportApiTest`, `UserImportProcessingTest`, `UserImportUserListTest` i `ImportPreparationStateTest` za API, obradu, listu korisnika i zajedničko stanje pripreme.
+- Zajednički testovi pripreme za knjige i korisnike: 88 prolazi / 532 assertiona.
+- Frontend build prolazi.
+
 ## [29.11.2026] Uvoz korisnika: školska godina i odeljenje u importu
 
 ### Added

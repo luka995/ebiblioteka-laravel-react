@@ -117,6 +117,11 @@ export function UsersMobileList({
                 label={t('users.columns.libraries')}
                 value={item.libraries?.map((library) => `${library.name} (${library.role_label})`).join(', ')}
               />
+              <ListItemField
+                label={t('users.columns.tags')}
+                value={item.tags?.length ? item.tags.map((tag) => tag.name).join(', ') : '—'}
+              />
+              <ListItemField label={t('users.columns.class')} value={item.class?.name ?? '—'} />
               <ListItemField label={t('users.columns.barcode')} value={item.bar_code} />
             </ListItemMeta>
           </ListItem>

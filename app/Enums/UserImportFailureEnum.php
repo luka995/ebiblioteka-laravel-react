@@ -22,6 +22,8 @@ enum UserImportFailureEnum: string
     case AmbiguousIdentity = 'ambiguous_identity';
     case IdentityConflict = 'identity_conflict';
     case InvalidClassGrade = 'invalid_class_grade';
+    case MissingSchoolYear = 'missing_school_year';
+    case MissingActor = 'missing_actor';
     case ClassInactive = 'class_inactive';
     case UserCreationFailed = 'user_creation_failed';
     case MembershipFailed = 'membership_failed';
@@ -55,6 +57,8 @@ enum UserImportFailureEnum: string
             self::AmbiguousIdentity => __('user_imports.failures.ambiguous_identity'),
             self::IdentityConflict => __('user_imports.failures.identity_conflict'),
             self::InvalidClassGrade => __('user_imports.failures.invalid_class_grade'),
+            self::MissingSchoolYear => __('user_imports.failures.missing_school_year'),
+            self::MissingActor => __('user_imports.failures.missing_actor'),
             self::ClassInactive => __('user_imports.failures.class_inactive'),
             self::UserCreationFailed => __('user_imports.failures.user_creation_failed'),
             self::MembershipFailed => __('user_imports.failures.membership_failed'),

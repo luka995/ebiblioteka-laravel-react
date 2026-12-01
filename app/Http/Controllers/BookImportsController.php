@@ -10,6 +10,8 @@ use App\Enums\BookImportFailureEnum;
 use App\Enums\BookImportModeEnum;
 use App\Enums\ImportRowStatusEnum;
 use App\Exceptions\BookImportFileException;
+use App\Http\Requests\IndexBookImportRequest;
+use App\Http\Requests\IndexBookImportRowsRequest;
 use App\Http\Requests\RetryBookImportRequest;
 use App\Http\Requests\StartBookImportRequest;
 use App\Http\Requests\StoreBookImportRequest;
@@ -29,6 +31,7 @@ use App\Services\DatabaseExceptionService;
 use App\Services\ExcelImports\ExcelImportReader;
 use App\Services\Imports\ImportCounterService;
 use App\Services\Imports\ImportLifecycleService;
+use App\Services\Imports\ImportPreparationRetryService;
 use App\Services\Queries\BookImportQueryService;
 use App\Services\Queries\BookImportRowQueryService;
 use Illuminate\Database\QueryException;
@@ -38,8 +41,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use OpenSpout\Common\Exception\OpenSpoutException;
 use RuntimeException;
@@ -48,18 +49,13 @@ use Throwable;
 class BookImportsController extends Controller
 {
     public function index(
-        Request $request,
+        IndexBookImportRequest $request,
         ActiveLibraryService $activeLibrary,
         AuthorizationService $auth,
         BookImportQueryService $queryService,
     ): AnonymousResourceCollection {
         $library = $activeLibrary->requireActiveLibrary($request->user());
-        $data = Validator::make($request->query(), [
-            'sort' => ['nullable', 'string', 'max:100'],
-            'direction' => ['nullable', 'string', 'max:100'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:200'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-        ])->validate();
+        $data = $request->validated();
         $dto = new BookImportListQueryDTO(
             new SortingDTO($data['sort'] ?? null, $data['direction'] ?? null),
             (int) ($data['per_page'] ?? 25),
@@ -142,31 +138,13 @@ class BookImportsController extends Controller
     }
 
     public function rows(
-        Request $request,
+        IndexBookImportRowsRequest $request,
         BookImport $bookImport,
         ActiveLibraryService $activeLibrary,
         BookImportRowQueryService $queryService,
     ): AnonymousResourceCollection {
         $this->ensureActiveLibraryScope($request, $bookImport, $activeLibrary);
-        $data = Validator::make($request->query(), [
-            'status' => ['nullable', Rule::enum(ImportRowStatusEnum::class)],
-            'failure_code' => ['nullable', Rule::enum(BookImportFailureEnum::class)],
-            'attempt_mode' => ['nullable', Rule::enum(BookImportModeEnum::class)],
-            'search' => ['nullable', 'string', 'max:255'],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', 'min:1', 'max:200'],
-            'sort' => ['nullable', 'string', 'max:100'],
-            'direction' => ['nullable', 'string', 'max:100'],
-        ])->validate();
-
-        $dto = new BookImportRowListQueryDTO(
-            new SortingDTO($data['sort'] ?? null, $data['direction'] ?? null),
-            isset($data['status']) ? ImportRowStatusEnum::from($data['status']) : null,
-            isset($data['failure_code']) ? BookImportFailureEnum::from($data['failure_code']) : null,
-            isset($data['attempt_mode']) ? BookImportModeEnum::from($data['attempt_mode']) : null,
-            $data['search'] ?? null,
-            (int) ($data['per_page'] ?? 200),
-        );
+        $dto = $request->toQueryDTO();
         $query = $queryService->build($dto, $bookImport);
         $counts = $queryService->matchingCounts($query);
 
@@ -205,6 +183,19 @@ class BookImportsController extends Controller
             : $retry->retry($bookImport, $mode, $data['row_ids']);
 
         return response()->json(['data' => ['id' => $bookImport->id, 'selected_rows' => $selected]], 202);
+    }
+
+    public function retryPreparation(
+        Request $request,
+        BookImport $bookImport,
+        ActiveLibraryService $activeLibrary,
+        ImportPreparationRetryService $retry,
+    ): BookImportResource {
+        $this->ensureActiveLibraryScope($request, $bookImport, $activeLibrary);
+
+        return new BookImportResource(
+            $retry->retry($bookImport, PrepareBookImportJob::class)->load(['library', 'user'])
+        );
     }
 
     public function updateRow(

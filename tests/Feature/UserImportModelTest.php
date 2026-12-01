@@ -4,6 +4,7 @@ use App\Enums\ImportStatusEnum;
 use App\Models\Library;
 use App\Models\SchoolClass;
 use App\Models\SchoolYear;
+use App\Models\User;
 use App\Models\UserImport;
 
 test('user import stores the school year snapshot and row enrollment data', function () {
@@ -12,6 +13,7 @@ test('user import stores the school year snapshot and row enrollment data', func
     $import = UserImport::create([
         'library_id' => $library->id,
         'school_year_id' => $schoolYear->id,
+        'user_id' => User::factory()->create()->id,
         'original_filename' => 'users.xlsx',
         'file_path' => 'users.xlsx',
         'file_size' => 100,

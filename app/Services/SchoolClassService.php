@@ -118,12 +118,12 @@ class SchoolClassService
     /**
      * @param  array<int, int>  $userIds
      */
-    public function assignStudents(SchoolClass $class, array $userIds, User $actor): StudentAssignmentResultDTO
+    public function assignStudents(SchoolClass $class, array $userIds, User $actor, bool $requireStudentRole = true): StudentAssignmentResultDTO
     {
         $this->ensureClassIsActive($class);
 
         $userIds = $this->normalizeUserIds($userIds);
-        $users = $this->eligibleStudents($class, $userIds);
+        $users = $this->eligibleStudents($class, $userIds, $requireStudentRole);
         $this->validateStudentCount($users, $userIds);
 
         return $this->assignStudentsInTransaction($class, $users, $actor);
@@ -201,13 +201,16 @@ class SchoolClassService
      * @param  array<int, int>  $userIds
      * @return Collection<int, User>
      */
-    private function eligibleStudents(SchoolClass $class, array $userIds): Collection
+    private function eligibleStudents(SchoolClass $class, array $userIds, bool $requireStudentRole = true): Collection
     {
         return User::query()
             ->whereIn('id', $userIds)
-            ->whereHas('libraries', function (Builder $query) use ($class): void {
-                $query->whereKey($class->library_id)
-                    ->where('library_user.role', LibraryRole::User->value);
+            ->whereHas('libraries', function (Builder $query) use ($class, $requireStudentRole): void {
+                $query->whereKey($class->library_id);
+
+                if ($requireStudentRole) {
+                    $query->where('library_user.role', LibraryRole::User->value);
+                }
             })
             ->get();
     }

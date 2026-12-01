@@ -32,6 +32,11 @@ class BookImportPolicy
         return $this->inScope($actor, $import);
     }
 
+    public function retryPreparation(User $actor, BookImport $import): bool
+    {
+        return $this->inScope($actor, $import) && ! $import->hasImportedOutput();
+    }
+
     public function updateRow(User $actor, BookImport $import): bool
     {
         return $this->inScope($actor, $import);

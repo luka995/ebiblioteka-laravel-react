@@ -275,7 +275,7 @@ export function ClassesPage() {
                   <Link to={`/classes/${schoolClass.id}`} className="flex flex-1 flex-col">
                     <div className="border-b border-brand-accent/30 bg-brand-accent/25 px-5 py-4">
                       <div className="flex items-start justify-between gap-3">
-                        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand text-brand-foreground shadow-sm">
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-solid text-brand-solid-foreground shadow-sm">
                           <GraduationCap className="size-5" />
                         </span>
                         {schoolClass.is_active ? (

@@ -6,6 +6,7 @@ use App\DTOs\Queries\UserListQueryDTO;
 use App\Models\User;
 use App\Queries\UserFilters;
 use App\Services\ActiveLibraryService;
+use App\Services\SchoolYearService;
 use App\Services\Sorting\QuerySortBuilder;
 use App\Services\Sorting\SortParser;
 use App\Services\Sorting\SortRule;
@@ -16,6 +17,7 @@ final class UserQueryService
     public function __construct(
         private readonly SortParser $sortParser,
         private readonly ActiveLibraryService $activeLibrary,
+        private readonly SchoolYearService $schoolYears,
     ) {}
 
     /**
@@ -50,8 +52,22 @@ final class UserQueryService
             }
         }
 
+        $activeLibrary = $this->activeLibrary->resolve($actor);
+        $activeYearId = $this->schoolYears->activeId();
+        $relations = ['libraries', 'librariesWithTrashed'];
+
+        if ($activeLibrary !== null) {
+            $relations['tags'] = fn ($query) => $query->where('tags.library_id', $activeLibrary->id);
+
+            if ($activeYearId !== null) {
+                $relations['classes'] = fn ($query) => $query
+                    ->where('classes.library_id', $activeLibrary->id)
+                    ->where('classes.school_year_id', $activeYearId);
+            }
+        }
+
         $builder = (new UserFilters)->apply(
-            User::query()->with(['libraries', 'librariesWithTrashed']),
+            User::query()->with($relations),
             $filters
         );
 

@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ImportPreparationAlert } from '@/components/imports/import-preparation-alert'
 import type {
   BookImport,
   BookImportFailureCode,
@@ -179,6 +180,7 @@ export function BookImportDetailPage() {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [lifecyclePending, setLifecyclePending] = useState(false)
+  const [preparationActionPending, setPreparationActionPending] = useState(false)
   const [editingRow, setEditingRow] = useState<BookImportRow | null>(null)
   const previousStatus = useRef<BookImportStatus | null>(null)
 
@@ -378,6 +380,24 @@ export function BookImportDetailPage() {
     }
   }
 
+  const retryPreparation = async () => {
+    setPreparationActionPending(true)
+
+    try {
+      await api.post(apiPaths.bookImportRetryPreparation(importId))
+      toast.success(t('imports.preparation.retrySuccess'))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['book-import', importId] }),
+        queryClient.invalidateQueries({ queryKey: ['book-import-rows', importId] }),
+        queryClient.invalidateQueries({ queryKey: ['book-imports'] }),
+      ])
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('errors.unexpected')))
+    } finally {
+      setPreparationActionPending(false)
+    }
+  }
+
   if (isLoading) return <PageLoader />
 
   if (!can('book_imports.viewAny')) {
@@ -451,6 +471,16 @@ export function BookImportDetailPage() {
         <SummaryCard label={t('bookImports.summary.imported')} value={bookImport.imported_rows} />
         <SummaryCard label={t('bookImports.summary.importFailed')} value={bookImport.import_failed_rows} />
       </div>
+
+      <ImportPreparationAlert
+        state={bookImport.preparation_state}
+        label={bookImport.preparation_state_label}
+        message={bookImport.preparation_message}
+        elapsedSeconds={bookImport.preparation_elapsed_seconds}
+        canRetry={bookImport.can_retry_preparation}
+        actionPending={preparationActionPending}
+        onRetry={() => void retryPreparation()}
+      />
 
       {!bookImport.has_inventory_column ? (
         <div className="flex items-start gap-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">

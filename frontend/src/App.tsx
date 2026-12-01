@@ -9,6 +9,8 @@ import { ResetPasswordPage } from '@/pages/auth/reset-password-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { UsersPage } from '@/pages/users/users-page'
 import { UserDetailPage } from '@/pages/users/user-detail-page'
+import { UserImportsPage } from '@/pages/users/user-imports-page'
+import { UserImportDetailPage } from '@/pages/users/user-import-detail-page'
 import { ClassesPage } from '@/pages/classes/classes-page'
 import { ClassDetailPage } from '@/pages/classes/class-detail-page'
 import { ClassTransferPage } from '@/pages/classes/class-transfer-page'
@@ -70,6 +72,8 @@ function App() {
           <Route path="/borrows/library" element={<LibraryBorrowsPage />} />
           <Route path="/catalog/books/:id" element={<CatalogBookPage />} />
           <Route path="/users" element={<UsersPage />} />
+          <Route path="/users/imports" element={<UserImportsPage />} />
+          <Route path="/users/imports/:id" element={<UserImportDetailPage />} />
           <Route path="/users/:id" element={<UserDetailPage />} />
           <Route path="/classes" element={<ClassesPage />} />
           <Route path="/classes/transfer" element={<ClassTransferPage />} />

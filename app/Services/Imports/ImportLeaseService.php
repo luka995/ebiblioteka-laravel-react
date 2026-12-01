@@ -122,6 +122,9 @@ class ImportLeaseService
 
     private function expiry(): CarbonInterface
     {
-        return now()->addSeconds((int) config('imports.lease_seconds'));
+        // Long-running queue workers drže konfiguraciju učitanu na startu.
+        // Ako je config stariji od `config/imports.php`, lease bi bio 0 i
+        // svaki job bi odmah izgubio lease. Zato uvek postoji bezbedan default.
+        return now()->addSeconds(max(1, (int) config('imports.lease_seconds', 360)));
     }
 }

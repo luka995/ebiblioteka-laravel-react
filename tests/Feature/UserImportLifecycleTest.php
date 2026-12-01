@@ -18,6 +18,7 @@ function lifecycleUserImport(array $attributes = []): UserImport
 
     return UserImport::create([
         'library_id' => (int) Library::factory()->create()->getKey(),
+        'user_id' => User::factory()->create()->id,
         'original_filename' => 'users.xlsx',
         'file_path' => $path,
         'file_size' => 100,

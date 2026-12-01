@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BadgeCheck, BookCheck, BookOpen, Building2, ChevronDown, ClipboardList, FileSpreadsheet, FolderTree, GraduationCap, KeyRound, LayoutDashboard, LogOut, Map, MapPin, Menu, Newspaper, PenLine, Settings, SlidersHorizontal, Tag, Users, X } from 'lucide-react'
+import { BadgeCheck, BookCheck, BookOpen, Building2, ChevronDown, ClipboardList, FileSpreadsheet, FolderTree, GraduationCap, KeyRound, LayoutDashboard, LogOut, Map, MapPin, Menu, Moon, Newspaper, PenLine, Settings, SlidersHorizontal, Sun, Tag, Users, X } from 'lucide-react'
+import { useTheme } from 'next-themes'
 import { useAuth } from '@/hooks/useAuth'
 import { BrandMark } from '@/components/brand'
 import { HeaderLibrarySwitcher } from '@/components/layout/library-switcher'
@@ -188,7 +189,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted focus:outline-none">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-accent text-sm font-semibold text-brand">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-accent text-sm font-semibold text-brand-accent-foreground">
                     {user.name.charAt(0).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -249,6 +250,24 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
+function ThemeToggle() {
+  const { t } = useTranslation()
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+      aria-label={t('settings.theme.toggle')}
+      title={t('settings.theme.toggle')}
+    >
+      {isDark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  )
+}
+
 function pageTitleFor(pathname: string): string {
   if (pathname.startsWith('/books/imports')) return 'bookImports.title'
   if (pathname.startsWith('/borrows/library')) return 'nav.libraryBorrows'
@@ -256,6 +275,7 @@ function pageTitleFor(pathname: string): string {
   if (pathname.startsWith('/reservations/library')) return 'nav.libraryReservations'
   if (pathname.startsWith('/reservations')) return 'nav.myReservations'
   if (pathname.startsWith('/catalog')) return 'nav.myReservations'
+  if (pathname.startsWith('/users/imports')) return 'userImports.title'
   if (pathname.startsWith('/users')) return 'nav.users'
   if (pathname.startsWith('/classes')) return 'nav.classes'
   if (pathname.startsWith('/libraries')) return 'nav.libraries'
@@ -335,7 +355,8 @@ export function AppShell() {
             </h1>
           </div>
 
-          <div className="ml-auto shrink-0">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <ThemeToggle />
             <HeaderLibrarySwitcher />
           </div>
         </header>

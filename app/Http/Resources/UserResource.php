@@ -89,6 +89,18 @@ class UserResource extends JsonResource
                     'library_id' => $tag->library_id,
                 ])
             ),
+            'class' => $this->whenLoaded(
+                'classes',
+                function () {
+                    $class = $this->classes->first();
+
+                    return $class === null ? null : [
+                        'id' => $class->id,
+                        'name' => $class->name,
+                        'grade' => $class->grade?->value,
+                    ];
+                }
+            ),
             'can' => $this->abilities($request->user(), ['view', 'update', 'delete', 'forceDelete', 'manageMemberships', 'removeMemberships']),
         ];
     }

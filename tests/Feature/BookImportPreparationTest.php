@@ -357,6 +357,7 @@ test('import query DTO applies library scope, sorting and paginated API uses per
     }
 
     $this->getJson('/api/v1/book-imports?per_page=201')->assertUnprocessable();
+    $this->getJson('/api/v1/book-imports?page=0')->assertUnprocessable();
     $this->getJson('/api/v1/book-imports?sort[]=title')->assertUnprocessable();
 });
 

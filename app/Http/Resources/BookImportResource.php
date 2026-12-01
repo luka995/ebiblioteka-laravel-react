@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Concerns\InteractsWithImportPreparation;
 use App\Http\Resources\Concerns\InteractsWithResourceAbilities;
+use App\Http\Resources\Contracts\HasImportPreparationFields;
 use App\Models\BookImport;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -10,8 +12,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin BookImport
  */
-class BookImportResource extends JsonResource
+class BookImportResource extends JsonResource implements HasImportPreparationFields
 {
+    use InteractsWithImportPreparation;
     use InteractsWithResourceAbilities;
 
     public function toArray(Request $request): array
@@ -26,6 +29,7 @@ class BookImportResource extends JsonResource
             'sheet_name' => $this->sheet_name,
             'status' => $this->status->value,
             'status_label' => $this->status->getLabel(),
+            ...$this->preparationFields($this->resource, $request->user()),
             'has_inventory_column' => $this->has_inventory_column,
             'headers' => $this->headers,
             'column_map' => $this->column_map,

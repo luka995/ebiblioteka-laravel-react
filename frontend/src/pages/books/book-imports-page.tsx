@@ -8,8 +8,9 @@ import { api, apiPaths, ApiError } from '@/lib/api'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { PageLoader, Spinner } from '@/components/ui/loader'
+import { PageLoader } from '@/components/ui/loader'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ImportPreparationOverlay } from '@/components/imports/import-preparation-overlay'
 import { BookImportUploadDialog } from '@/components/books/book-import-upload-dialog'
 import type { BookImport, BookImportStatus, PaginatedResponse } from '@/types'
 
@@ -41,6 +42,7 @@ export function BookImportsPage() {
   const queryClient = useQueryClient()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [preparingImportId, setPreparingImportId] = useState<number | null>(null)
+  const [preparationActionPending, setPreparationActionPending] = useState(false)
   const libraryId = activeLibrary?.id ?? null
 
   const importsQuery = useQuery({
@@ -64,16 +66,16 @@ export function BookImportsPage() {
   useEffect(() => {
     if (preparingImportId === null || !preparingQuery.data) return
 
-    const status = preparingQuery.data.data.status
+    const state = preparingQuery.data.data.preparation_state
 
-    if (status === 'ready') {
+    if (state === 'ready') {
       setPreparingImportId(null)
       void queryClient.invalidateQueries({ queryKey: ['book-imports', libraryId] })
       navigate(`/books/imports/${preparingImportId}`)
       return
     }
 
-    if (status === 'failed' || status === 'cancelled') {
+    if (state === 'failed' || state === 'cancelled') {
       toast.error(preparingQuery.data.data.failure_message ?? t('bookImports.upload.preparationFailed'))
       setPreparingImportId(null)
       void queryClient.invalidateQueries({ queryKey: ['book-imports', libraryId] })
@@ -86,6 +88,43 @@ export function BookImportsPage() {
     toast.error(getErrorMessage(preparingQuery.error, t('errors.unexpected')))
     setPreparingImportId(null)
   }, [preparingQuery.error, preparingQuery.isError, t])
+
+  const preparingImport = preparingQuery.data?.data
+  const preparationState = preparingImport?.preparation_state
+
+  const retryPreparation = async () => {
+    if (preparingImportId === null) return
+    setPreparationActionPending(true)
+
+    try {
+      await api.post(apiPaths.bookImportRetryPreparation(preparingImportId))
+      toast.success(t('imports.preparation.retrySuccess'))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['book-import', preparingImportId, libraryId] }),
+        queryClient.invalidateQueries({ queryKey: ['book-imports', libraryId] }),
+      ])
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('errors.unexpected')))
+    } finally {
+      setPreparationActionPending(false)
+    }
+  }
+
+  const cancelPreparation = async () => {
+    if (preparingImportId === null) return
+    setPreparationActionPending(true)
+
+    try {
+      await api.post(apiPaths.bookImportCancel(preparingImportId))
+      toast.success(t('bookImports.actions.cancelled'))
+      setPreparingImportId(null)
+      await queryClient.invalidateQueries({ queryKey: ['book-imports', libraryId] })
+    } catch (error) {
+      toast.error(getErrorMessage(error, t('errors.unexpected')))
+    } finally {
+      setPreparationActionPending(false)
+    }
+  }
 
   if (isLoading) return <PageLoader />
 
@@ -154,6 +193,11 @@ export function BookImportsPage() {
                     <Badge variant={IMPORT_STATUS_VARIANTS[item.status]}>
                       {t(`bookImports.status.${item.status}`)}
                     </Badge>
+                    {item.preparation_state === 'queued_stalled' || item.preparation_state === 'running_stalled' ? (
+                      <p className="mt-1 text-xs font-medium text-amber-600">
+                        {t('imports.preparation.stalledTitle')}
+                      </p>
+                    ) : null}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {t('bookImports.rowCounts', {
@@ -173,20 +217,18 @@ export function BookImportsPage() {
         </div>
       )}
 
-      {preparingImportId !== null ? (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/85 backdrop-blur-sm"
-          role="status"
-          aria-live="polite"
-          aria-busy="true"
-        >
-          <div className="mx-4 max-w-sm rounded-lg border bg-card p-6 text-center shadow-lg">
-            <Spinner className="mx-auto size-8 text-brand" />
-            <p className="mt-4 font-medium">{t('bookImports.upload.preparing')}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t('bookImports.upload.preparingDescription')}</p>
-          </div>
-        </div>
-      ) : null}
+      <ImportPreparationOverlay
+        open={preparingImportId !== null}
+        state={preparationState}
+        label={preparingImport?.preparation_state_label}
+        message={preparingImport?.preparation_message}
+        elapsedSeconds={preparingImport?.preparation_elapsed_seconds ?? 0}
+        canRetry={preparingImport?.can_retry_preparation ?? false}
+        actionPending={preparationActionPending}
+        onRetry={() => void retryPreparation()}
+        onCancel={() => void cancelPreparation()}
+        onClose={() => setPreparingImportId(null)}
+      />
 
       <BookImportUploadDialog
         open={uploadOpen}
