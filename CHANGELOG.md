@@ -15,6 +15,7 @@
 ### Changed
 
 - Za otpisanu kopiju dugme „Poništi otpis“ zamenjeno je akcijom „Promeni otpis“ koja otvara isti modal; nema više direktnog poništaja sa prikaza kopije.
+- Otpis je onemogućen za pozajmljene i rezervisane kopije; dugme ostaje vidljivo ali disabled, sa objašnjenjem na hover.
 - Kartica „Revizija“ na `/books` pozicionirana je odmah nakon kartice „PDF knjiga inventara“.
 - Srpski (latinični i ćirilični) i engleski prevodi prošireni su za revizijski ekran, izmenu otpisa i potvrdu poništaja.
 
@@ -25,7 +26,7 @@
 ### Tests
 
 - `npm run build` (tsc + vite) prolazi.
-- PHP suite: 743 testa / 3176 assertion; dodata je provera `occurred_at_iso` i enum labela.
+- PHP suite: 744 testa / 3175 assertion; dodata je provera `occurred_at_iso`, enum labela i blokade otpisa pozajmljene kopije.
 
 ## [02.12.2026] Revizija: API potvrda, lookup i izmena otpisa
 

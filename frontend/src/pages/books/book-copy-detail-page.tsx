@@ -119,6 +119,11 @@ export function BookCopyDetailPage() {
   const manual = copy.inv_number_auto === false
   const canUpdate = copy.can?.update ?? false
   const canWriteOff = copy.can?.writeOff ?? false
+  const writeOffHint = copy.borrowed
+    ? t('books.copies.writeOffBorrowedHint')
+    : copy.reserved
+      ? t('books.copies.writeOffReservedHint')
+      : undefined
   const canDelete = copy.can?.delete ?? false
   const bindingLabel = copy.binding && BINDING_LABELS[copy.binding] ? t(`books.binding.${BINDING_LABELS[copy.binding]}`) : copy.binding
   const originLabel = copy.origin && ORIGIN_LABELS[copy.origin] ? t(`books.origin.${ORIGIN_LABELS[copy.origin]}`) : copy.origin
@@ -174,11 +179,17 @@ export function BookCopyDetailPage() {
               {t('books.copies.recErrorAction')}
             </Button>
           ) : null}
-          {canWriteOff && copy.status !== 'written_off' && !copy.borrowed && !copy.reserved ? (
-            <Button variant="outline" onClick={() => setWriteOffOpen(true)}>
-              <ArchiveX />
-              {t('books.copies.writeOffAction')}
-            </Button>
+          {canWriteOff && copy.status !== 'written_off' ? (
+            <span title={writeOffHint} className="inline-flex">
+              <Button
+                variant="outline"
+                onClick={() => setWriteOffOpen(true)}
+                disabled={copy.borrowed || copy.reserved}
+              >
+                <ArchiveX />
+                {t('books.copies.writeOffAction')}
+              </Button>
+            </span>
           ) : null}
           {canWriteOff && copy.status === 'written_off' ? (
             <Button variant="outline" onClick={() => setWriteOffOpen(true)}>

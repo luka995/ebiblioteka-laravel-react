@@ -216,6 +216,27 @@ test('write-off and cancel change the copy status and preserve history', functio
         ->exists())->toBeTrue();
 });
 
+test('a borrowed copy cannot be written off', function () {
+    $admin = User::factory()->superAdmin()->create();
+    $library = bookCopyLibrary();
+    $this->withSession(['active_library_id' => $library->id]);
+    $book = bookCopyBook($library);
+    $copy = BookCopy::factory()->for($library)->for($book)->create([
+        'order_number' => '1',
+        'borrowed' => true,
+    ]);
+
+    $this->actingAs($admin)->postJson("/api/v1/book-copies/{$copy->id}/write-off", [
+        'out_of_date' => false,
+        'unusable' => true,
+        'notice' => 'Izgubljena tokom pozajmice.',
+    ], bookCopyHeaders())
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('write_off');
+
+    expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->exists())->toBeFalse();
+});
+
 test('write-off requires at least one reason', function () {
     $admin = User::factory()->superAdmin()->create();
     $library = bookCopyLibrary();

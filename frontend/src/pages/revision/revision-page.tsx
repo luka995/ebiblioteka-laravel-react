@@ -183,6 +183,12 @@ export function RevisionPage() {
         : null
     : null
 
+  const writeOffHint = copy?.borrowed
+    ? t('books.copies.writeOffBorrowedHint')
+    : copy?.reserved
+      ? t('books.copies.writeOffReservedHint')
+      : undefined
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
@@ -286,15 +292,17 @@ export function RevisionPage() {
                   <CheckCircle2 />
                   {t('revision.confirmAction')}
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setWriteOffCopy(copy)}
-                  disabled={!copy.can_write_off && !copy.can_update_write_off}
-                >
-                  <ArchiveX />
-                  {copy.active_write_off ? t('revision.changeWriteOff') : t('revision.writeOffAction')}
-                </Button>
+                <span title={writeOffHint} className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setWriteOffCopy(copy)}
+                    disabled={!copy.can_write_off && !copy.can_update_write_off}
+                  >
+                    <ArchiveX />
+                    {copy.active_write_off ? t('revision.changeWriteOff') : t('revision.writeOffAction')}
+                  </Button>
+                </span>
                 {copy.rec_error ? (
                   <Button type="button" variant="outline" onClick={() => setRecErrorCopy(copy)}>
                     {t('revision.resolveRecError')}

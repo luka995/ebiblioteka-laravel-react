@@ -985,6 +985,8 @@
       "cancelWriteOffConfirmDescription": "The copy will be returned to the fund.",
       "reason": "Reason",
       "selectWriteOffReason": "Select at least one reason.",
+      "writeOffBorrowedHint": "The copy is on loan and cannot be written off until it is returned.",
+      "writeOffReservedHint": "The copy is reserved and cannot be written off.",
       "occurredAt": "Write-off date",
       "recErrorTitle": "Record error",
       "recErrorAction": "Record error",

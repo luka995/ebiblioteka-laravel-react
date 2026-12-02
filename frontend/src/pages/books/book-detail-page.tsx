@@ -137,8 +137,18 @@ export function BookDetailPage() {
             {t('books.copies.recErrorAction')}
           </DropdownMenuItem>
         ) : null}
-        {copy.can?.writeOff && copy.status !== 'written_off' && !copy.borrowed && !copy.reserved ? (
-          <DropdownMenuItem onSelect={() => setWriteOffCopy(copy)}>
+        {copy.can?.writeOff && copy.status !== 'written_off' ? (
+          <DropdownMenuItem
+            disabled={copy.borrowed || copy.reserved}
+            title={
+              copy.borrowed
+                ? t('books.copies.writeOffBorrowedHint')
+                : copy.reserved
+                  ? t('books.copies.writeOffReservedHint')
+                  : undefined
+            }
+            onSelect={() => setWriteOffCopy(copy)}
+          >
             <ArchiveX />
             {t('books.copies.writeOffAction')}
           </DropdownMenuItem>

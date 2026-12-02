@@ -140,6 +140,16 @@ export function BookCopiesPage() {
 
   const clearSelection = () => setSelectedIds(new Set())
 
+  const writeOffHint = (copy: BookCopy) =>
+    copy.borrowed
+      ? t('books.copies.writeOffBorrowedHint')
+      : copy.reserved
+        ? t('books.copies.writeOffReservedHint')
+        : undefined
+
+  const writeOffDisabled = (copy: BookCopy) =>
+    copy.status !== 'written_off' && (copy.borrowed || copy.reserved)
+
   const setParams = (patch: Record<string, string | number | null>) => {
     setSearchParams(
       (previous) => {
@@ -331,16 +341,19 @@ export function BookCopiesPage() {
                           {t('borrows.issueAction')}
                         </Button>
                       ) : null}
-                      {copy.can?.writeOff && (copy.status === 'written_off' || (!copy.borrowed && !copy.reserved)) ? (
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setWriteOffCopy(copy)}
-                          aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
-                          title={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
-                        >
-                          {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
-                        </Button>
+                      {copy.can?.writeOff ? (
+                        <span title={writeOffHint(copy)} className="inline-flex">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setWriteOffCopy(copy)}
+                            disabled={writeOffDisabled(copy)}
+                            aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                            title={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                          >
+                            {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
+                          </Button>
+                        </span>
                       ) : null}
                       <Button asChild variant="ghost" size="icon-sm" aria-label={t('books.copies.viewDetail')}>
                         <Link to={`/books/copies/${copy.id}`}>
@@ -377,15 +390,18 @@ export function BookCopiesPage() {
                       <BookCheck />
                     </Button>
                   ) : null}
-                  {copy.can?.writeOff && (copy.status === 'written_off' || (!copy.borrowed && !copy.reserved)) ? (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setWriteOffCopy(copy)}
-                      aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
-                    >
-                      {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
-                    </Button>
+                  {copy.can?.writeOff ? (
+                    <span title={writeOffHint(copy)} className="inline-flex">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setWriteOffCopy(copy)}
+                        disabled={writeOffDisabled(copy)}
+                        aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                      >
+                        {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
+                      </Button>
+                    </span>
                   ) : null}
                   <Button asChild variant="ghost" size="icon-sm" aria-label={t('books.copies.viewDetail')}>
                     <Link to={`/books/copies/${copy.id}`}>

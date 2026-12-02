@@ -985,6 +985,8 @@
       "cancelWriteOffConfirmDescription": "Kopija će biti vraćena u fond.",
       "reason": "Razlog",
       "selectWriteOffReason": "Izaberite najmanje jedan razlog.",
+      "writeOffBorrowedHint": "Kopija je pozajmljena i ne može se otpisati dok se ne razduži.",
+      "writeOffReservedHint": "Kopija je rezervisana i ne može se otpisati.",
       "occurredAt": "Datum otpisa",
       "recErrorTitle": "Pogrešno zavedena",
       "recErrorAction": "Pogrešno zavedena",
