@@ -290,7 +290,10 @@ export function BookCopyDetailPage() {
             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field
                 label={t('books.copies.reason')}
-                value={t(`books.writeOffReasons.${copy.active_write_off.reason}`)}
+                value={[
+                  copy.active_write_off.out_of_date ? t('books.writeOffReasons.out_of_date') : null,
+                  copy.active_write_off.unusable ? t('books.writeOffReasons.unusable') : null,
+                ].filter(Boolean).join(', ')}
               />
               <Field label={t('books.copies.occurredAt')} value={copy.active_write_off.occurred_at} />
               <Field label={t('books.fields.notice')} value={copy.active_write_off.notice} />

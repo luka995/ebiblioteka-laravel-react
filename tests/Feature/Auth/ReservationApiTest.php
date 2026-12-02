@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\BookCopyWriteOffReason;
 use App\Enums\LibraryRole;
 use App\Enums\ReservationStatus;
 use App\Models\Book;
@@ -283,7 +282,8 @@ test('a reserved copy cannot be archived or written off', function () {
 
     expect(fn () => app(BookCopyWriteOffService::class)->writeOff(
         $copy,
-        BookCopyWriteOffReason::Unusable,
+        false,
+        true,
         null,
         null,
         $admin,

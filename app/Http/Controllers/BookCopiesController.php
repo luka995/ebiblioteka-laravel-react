@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\DTOs\Queries\BookCopyListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
 use App\Enums\BarcodePrintFormat;
-use App\Enums\BookCopyWriteOffReason;
 use App\Http\Requests\PrintBookCopiesRequest;
 use App\Http\Requests\RecErrorBookCopyRequest;
 use App\Http\Requests\StoreBookCopiesRequest;
@@ -193,7 +192,8 @@ class BookCopiesController extends Controller
     {
         $writeOffs->writeOff(
             $bookCopy,
-            BookCopyWriteOffReason::from($request->validated('reason')),
+            $request->boolean('out_of_date'),
+            $request->boolean('unusable'),
             $request->validated('notice'),
             $request->validated('occurred_at'),
             $request->user(),

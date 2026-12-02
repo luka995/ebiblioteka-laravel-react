@@ -947,6 +947,7 @@
       "writeOffCancelled": "Otpis je poništen.",
       "cancelWriteOff": "Poništi otpis",
       "reason": "Razlog",
+      "selectWriteOffReason": "Izaberite najmanje jedan razlog.",
       "occurredAt": "Datum otpisa",
       "recErrorTitle": "Pogrešno zavedena",
       "recErrorAction": "Pogrešno zavedena",

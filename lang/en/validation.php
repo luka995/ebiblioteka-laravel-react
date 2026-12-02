@@ -203,6 +203,7 @@ return [
         'book_copy_order_number_skip' => 'The inventory number cannot skip ahead of existing numbers.',
         'book_copy_order_number_too_long' => 'The inventory number cannot contain more than 12 digits.',
         'book_copy_book_mismatch' => 'The selected copy does not belong to the given title.',
+        'book_copy_write_off_reason_required' => 'Select at least one write-off reason.',
         'book_copy_borrowed' => 'The copy is borrowed and cannot be deleted.',
         'borrow_copy_already_borrowed' => 'The physical copy is already on loan to another user.',
         'borrow_copy_borrowed_by' => 'The physical copy is on loan to :name until :date.',

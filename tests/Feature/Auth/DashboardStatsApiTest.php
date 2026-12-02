@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\BookCopyWriteOffReason;
 use App\Enums\LibraryRole;
 use App\Models\Book;
 use App\Models\BookCopy;
@@ -76,7 +75,8 @@ test('dashboard stats are scoped to the active library', function () {
     $writtenOff = dashboardStatsCopy($library, $book);
     app(BookCopyWriteOffService::class)->writeOff(
         $writtenOff,
-        BookCopyWriteOffReason::Unusable,
+        false,
+        true,
         null,
         null,
         $staff,

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\BookCopyWriteOffReason;
 use Database\Factories\BookCopyWriteOffFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'book_id',
     'order_number',
     'library_id',
-    'reason',
+    'out_of_date',
+    'unusable',
     'occurred_at',
     'notice',
     'cancelled_at',
@@ -29,7 +29,8 @@ class BookCopyWriteOff extends Model
     protected function casts(): array
     {
         return [
-            'reason' => BookCopyWriteOffReason::class,
+            'out_of_date' => 'boolean',
+            'unusable' => 'boolean',
             'occurred_at' => 'date',
             'cancelled_at' => 'datetime',
         ];

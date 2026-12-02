@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BookCopy;
 use App\Models\Library;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use TCPDF;
 
@@ -67,6 +68,7 @@ class InventoryBookPdfService
         return BookCopy::query()
             ->with('book.authors')
             ->where('library_id', $library->id)
+            ->whereHas('book', fn (Builder $query) => $query->whereNull('books.deleted_at'))
             ->orderByRaw('CAST(order_number AS BIGINT) ASC')
             ->orderBy('order_number')
             ->orderBy('id')

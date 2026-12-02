@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\BookCopyWriteOffReason;
 use App\Models\BookCopy;
 use App\Models\BookCopyWriteOff;
 use App\Models\User;
@@ -17,32 +16,39 @@ class BookCopyWriteOffService
 {
     public function writeOff(
         BookCopy $copy,
-        BookCopyWriteOffReason $reason,
+        bool $outOfDate,
+        bool $unusable,
         ?string $notice,
         ?string $occurredAt,
         User $actor,
     ): BookCopyWriteOff {
+        if (! $outOfDate && ! $unusable) {
+            throw ValidationException::withMessages([
+                'out_of_date' => __('validation.custom.book_copy_write_off_reason_required'),
+            ]);
+        }
+
         if ($copy->trashed()) {
             throw ValidationException::withMessages([
-                'reason' => __('validation.custom.book_copy_book_mismatch'),
+                'write_off' => __('validation.custom.book_copy_book_mismatch'),
             ]);
         }
 
         if ($copy->borrowed) {
             throw ValidationException::withMessages([
-                'reason' => __('validation.custom.book_copy_borrowed'),
+                'write_off' => __('validation.custom.book_copy_borrowed'),
             ]);
         }
 
         if ($copy->reserved) {
             throw ValidationException::withMessages([
-                'reason' => __('validation.custom.book_copy_reserved'),
+                'write_off' => __('validation.custom.book_copy_reserved'),
             ]);
         }
 
         if ($copy->writeOffs()->whereNull('cancelled_at')->exists()) {
             throw ValidationException::withMessages([
-                'reason' => __('validation.custom.book_copy_duplicate_order_number'),
+                'write_off' => __('validation.custom.book_copy_duplicate_order_number'),
             ]);
         }
 
@@ -51,7 +57,8 @@ class BookCopyWriteOffService
             'book_id' => $copy->book_id,
             'order_number' => $copy->order_number,
             'library_id' => $copy->library_id,
-            'reason' => $reason,
+            'out_of_date' => $outOfDate,
+            'unusable' => $unusable,
             'occurred_at' => $occurredAt ?? now()->toDateString(),
             'notice' => $notice,
             'created_by_id' => $actor->id,
@@ -64,7 +71,7 @@ class BookCopyWriteOffService
 
         if ($active === null) {
             throw ValidationException::withMessages([
-                'reason' => __('validation.custom.book_copy_book_mismatch'),
+                'write_off' => __('validation.custom.book_copy_book_mismatch'),
             ]);
         }
 

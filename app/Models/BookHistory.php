@@ -33,6 +33,12 @@ class BookHistory extends Model
 
     public const ACTION_RESERVATION_FULFILLED = 'reservation_fulfilled';
 
+    public const ACTION_COPY_CONFIRMED = 'copy_confirmed';
+
+    public const ACTION_COPY_CONFIRMATION_DELETED = 'copy_confirmation_deleted';
+
+    public const ACTION_WRITE_OFF_REASONS_CHANGED = 'write_off_reasons_changed';
+
     public $timestamps = false;
 
     protected function casts(): array

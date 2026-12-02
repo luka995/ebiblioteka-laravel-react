@@ -3,12 +3,13 @@
 use App\Enums\LibraryRole;
 use App\Enums\ReservationStatus;
 use App\Models\Book;
-use App\Models\BookHistory;
 use App\Models\BookCopy;
+use App\Models\BookHistory;
 use App\Models\Borrow;
 use App\Models\Library;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\BookCopyWriteOffService;
 use App\Support\BarCode;
 
 function borrowLibrary(): Library
@@ -103,9 +104,10 @@ test('a borrowed, written off or record-error copy cannot be issued', function (
     $borrowed = borrowCopy($book, ['borrowed' => true]);
     $recError = borrowCopy($book, ['rec_error' => true]);
     $writtenOff = borrowCopy($book);
-    app(\App\Services\BookCopyWriteOffService::class)->writeOff(
+    app(BookCopyWriteOffService::class)->writeOff(
         $writtenOff,
-        \App\Enums\BookCopyWriteOffReason::Unusable,
+        false,
+        true,
         null,
         null,
         $staff,

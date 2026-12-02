@@ -27,25 +27,28 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>, bookId?: num
 export function BookCopyWriteOffDialog({ open, copy, bookId, onClose, onSuccess }: DialogProps) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [reason, setReason] = useState<'out_of_date' | 'unusable'>('out_of_date')
+  const [outOfDate, setOutOfDate] = useState(true)
+  const [unusable, setUnusable] = useState(false)
   const [occurredAt, setOccurredAt] = useState('')
   const [notice, setNotice] = useState('')
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     if (open) {
-      setReason('out_of_date')
+      setOutOfDate(copy?.active_write_off?.out_of_date ?? true)
+      setUnusable(copy?.active_write_off?.unusable ?? false)
       setOccurredAt(new Date().toISOString().slice(0, 10))
       setNotice('')
     }
-  }, [open])
+  }, [open, copy])
 
   const submit = async () => {
     if (!copy) return
     setIsSaving(true)
     try {
       await api.post(apiPaths.bookCopyWriteOff(copy.id), {
-        reason,
+        out_of_date: outOfDate,
+        unusable,
         occurred_at: occurredAt || null,
         notice: notice.trim() || null,
       })
@@ -71,14 +74,17 @@ export function BookCopyWriteOffDialog({ open, copy, bookId, onClose, onSuccess 
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>{t('books.copies.reason')}</Label>
-            <select
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-              value={reason}
-              onChange={(event) => setReason(event.target.value as 'out_of_date' | 'unusable')}
-            >
-              <option value="out_of_date">{t('books.writeOffReasons.out_of_date')}</option>
-              <option value="unusable">{t('books.writeOffReasons.unusable')}</option>
-            </select>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Checkbox checked={outOfDate} onCheckedChange={(value) => setOutOfDate(value === true)} />
+              {t('books.writeOffReasons.out_of_date')}
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <Checkbox checked={unusable} onCheckedChange={(value) => setUnusable(value === true)} />
+              {t('books.writeOffReasons.unusable')}
+            </label>
+            {!outOfDate && !unusable ? (
+              <p className="text-xs text-destructive">{t('books.copies.selectWriteOffReason')}</p>
+            ) : null}
           </div>
           <div className="space-y-1.5">
             <Label>{t('books.copies.occurredAt')}</Label>
@@ -94,7 +100,7 @@ export function BookCopyWriteOffDialog({ open, copy, bookId, onClose, onSuccess 
           <Button type="button" variant="outline" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button type="button" variant="destructive" onClick={() => void submit()} disabled={isSaving}>
+          <Button type="button" variant="destructive" onClick={() => void submit()} disabled={isSaving || (!outOfDate && !unusable)}>
             {t('books.copies.writeOffConfirm')}
           </Button>
         </div>

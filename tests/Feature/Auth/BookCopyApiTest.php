@@ -186,13 +186,15 @@ test('write-off and cancel change the copy status and preserve history', functio
     $copy = BookCopy::factory()->for($library)->for($book)->create(['order_number' => '1']);
 
     $this->actingAs($admin)->postJson("/api/v1/book-copies/{$copy->id}/write-off", [
-        'reason' => 'unusable',
+        'out_of_date' => false,
+        'unusable' => true,
         'occurred_at' => '2026-03-01',
         'notice' => 'Oštećena korica.',
     ], bookCopyHeaders())
         ->assertOk()
         ->assertJsonPath('data.status', 'written_off')
-        ->assertJsonPath('data.active_write_off.reason', 'unusable')
+        ->assertJsonPath('data.active_write_off.out_of_date', false)
+        ->assertJsonPath('data.active_write_off.unusable', true)
         ->assertJsonPath('data.active_write_off.occurred_at', '01.03.2026.');
 
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->count())->toBe(1);
@@ -203,6 +205,21 @@ test('write-off and cancel change the copy status and preserve history', functio
 
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->whereNull('cancelled_at')->count())->toBe(0);
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->count())->toBe(1);
+});
+
+test('write-off requires at least one reason', function () {
+    $admin = User::factory()->superAdmin()->create();
+    $library = bookCopyLibrary();
+    $this->withSession(['active_library_id' => $library->id]);
+    $book = bookCopyBook($library);
+    $copy = BookCopy::factory()->for($library)->for($book)->create(['order_number' => '1']);
+
+    $this->actingAs($admin)->postJson("/api/v1/book-copies/{$copy->id}/write-off", [
+        'out_of_date' => false,
+        'unusable' => false,
+    ], bookCopyHeaders())
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('out_of_date');
 });
 
 test('rec_error requires a notice and affects availability', function () {

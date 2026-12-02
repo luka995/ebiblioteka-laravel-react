@@ -947,6 +947,7 @@
       "writeOffCancelled": "Отпис је поништен.",
       "cancelWriteOff": "Поништи отпис",
       "reason": "Разлог",
+      "selectWriteOffReason": "Изаберите најмање један разлог.",
       "occurredAt": "Датум отписа",
       "recErrorTitle": "Погрешно заведена",
       "recErrorAction": "Погрешно заведена",

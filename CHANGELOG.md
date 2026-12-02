@@ -1,5 +1,35 @@
 # Changelog
 
+## [02.12.2026] Revizija: potvrde ispravnosti i otpis sa dva razloga
+
+### Added
+
+- Tabela `book_copy_confirmations` (`library_id`, `book_copy_id`, `confirmed_on`, `created_by_id`, soft delete i `deleted_by_id`) za više potvrda ispravnosti po fizičkoj jedinici, po uzoru na legacy `book_copies_confirmed`.
+- Model `BookCopyConfirmation` sa relacijama na biblioteku, kopiju i korisnike, uz `BookCopyConfirmationFactory`.
+- Relacije `BookCopy::confirmations()` i `BookCopy::lastConfirmation()`; poslednja potvrda se računa po datumu i isključuje soft-obrisane zapise.
+- Legacy flagovi `out_of_date` i `unusable` na `book_copy_write_offs`, sa backfill-om iz `reason` i mogućnošću da oba budu aktivna istovremeno.
+- History akcije `copy_confirmed`, `copy_confirmation_deleted` i `write_off_reasons_changed`.
+- Migracije `2026_12_02_000001_create_book_copy_confirmations_table`, `2026_12_02_000002_add_reason_flags_to_book_copy_write_offs_table` i `2026_12_02_000003_drop_reason_from_book_copy_write_offs_table`.
+
+### Changed
+
+- `BookCopyWriteOffService::writeOff()` prima `out_of_date` i `unusable` boolean-e i odbija otpis kada nijedan razlog nije izabran.
+- `WriteOffBookCopyRequest` validira dva flag-a; `BookCopyWriteOffResource` vraća `out_of_date` i `unusable` umesto `reason`/`reason_label`.
+- Frontend modal za otpis koristi dva čekboka („Neaktuelna“ i „Dotrajala/neupotrebljiva“) uz datum i napomenu; potvrda je onemogućena bez izabranog razloga.
+- Detalj fizičke jedinice prikazuje oba aktivna razloga bez inline polja za izmenu; sve buduće izmene otpisa idu kroz isti modal.
+- `InventoryBookPdfService` isključuje kopije arhiviranih naslova, kao legacy inventarna knjiga.
+
+### Removed
+
+- `BookCopyWriteOffReason` enum, `book_copy_write_offs.reason` kolona i `reason`/`reasons` accessori; dva boolean flag-a su jedini izvor istine.
+
+### Tests
+
+- `BookCopyConfirmationTest` pokriva više potvrda, soft delete, poslednju aktivnu potvrdu, oba razloga otpisa i history akcije.
+- `BookCopyApiTest` pokriva otpis sa flagovima i validaciju „bar jedan razlog“.
+- `InventoryBookApiTest` pokriva izuzimanje arhiviranih naslova iz inventarne knjige.
+- Puna PHP suite: 731 test / 3137 assertiona; `npm run build` prolazi.
+
 ## [01.12.2026] Tema: validacija import lista i refaktorisanje API-ja i obrade
 
 ### Changed

@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\BookCopyWriteOffReason;
 use App\Models\BookCopy;
 use App\Services\ActiveLibraryService;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class WriteOffBookCopyRequest extends FormRequest
 {
@@ -34,9 +32,22 @@ class WriteOffBookCopyRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'reason' => ['required', Rule::enum(BookCopyWriteOffReason::class)],
+            'out_of_date' => ['sometimes', 'boolean'],
+            'unusable' => ['sometimes', 'boolean'],
             'occurred_at' => ['nullable', 'date'],
             'notice' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            if (! $this->boolean('out_of_date') && ! $this->boolean('unusable')) {
+                $validator->errors()->add(
+                    'out_of_date',
+                    __('validation.custom.book_copy_write_off_reason_required'),
+                );
+            }
+        });
     }
 }

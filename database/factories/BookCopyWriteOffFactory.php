@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\BookCopyWriteOffReason;
 use App\Models\BookCopy;
 use App\Models\BookCopyWriteOff;
 use App\Models\Library;
@@ -23,11 +22,23 @@ class BookCopyWriteOffFactory extends Factory
             'book_id' => null,
             'order_number' => null,
             'library_id' => Library::factory(),
-            'reason' => BookCopyWriteOffReason::Unusable,
+            'out_of_date' => false,
+            'unusable' => true,
             'occurred_at' => now()->toDateString(),
             'notice' => null,
             'cancelled_at' => null,
         ];
+    }
+
+    /**
+     * Legacy flagovi mogu biti ukljuceni nezavisno, ukljucujuci oba odjednom.
+     */
+    public function withFlags(bool $outOfDate, bool $unusable): static
+    {
+        return $this->state(fn (): array => [
+            'out_of_date' => $outOfDate,
+            'unusable' => $unusable,
+        ]);
     }
 
     /**

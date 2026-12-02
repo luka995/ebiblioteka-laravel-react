@@ -98,6 +98,28 @@ class BookCopy extends Model
     }
 
     /**
+     * Potvrde ispravnosti ove fizicke jedinice (ukljucujuci istoriju).
+     *
+     * @return HasMany<BookCopyConfirmation, $this>
+     */
+    public function confirmations(): HasMany
+    {
+        return $this->hasMany(BookCopyConfirmation::class);
+    }
+
+    /**
+     * Poslednja aktivna potvrda ispravnosti, ako postoji.
+     *
+     * @return HasOne<BookCopyConfirmation, $this>
+     */
+    public function lastConfirmation(): HasOne
+    {
+        return $this->hasOne(BookCopyConfirmation::class)
+            ->orderByDesc('confirmed_on')
+            ->orderByDesc('id');
+    }
+
+    /**
      * Rezervacije ove fizicke jedinice (ukljucujuci istoriju).
      *
      * @return HasMany<Reservation, $this>

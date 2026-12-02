@@ -947,6 +947,7 @@
       "writeOffCancelled": "Write-off cancelled.",
       "cancelWriteOff": "Cancel write-off",
       "reason": "Reason",
+      "selectWriteOffReason": "Select at least one reason.",
       "occurredAt": "Write-off date",
       "recErrorTitle": "Record error",
       "recErrorAction": "Record error",

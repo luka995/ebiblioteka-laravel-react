@@ -56,6 +56,7 @@ return [
         'book_copy_order_number_skip' => 'Инвентарни број не може да прави прескок у односу на постојеће бројеве.',
         'book_copy_order_number_too_long' => 'Инвентарни број не може имати више од 12 цифара.',
         'book_copy_book_mismatch' => 'Изабрана физичка јединица не припада датом наслову.',
+        'book_copy_write_off_reason_required' => 'Изаберите најмање један разлог отписа.',
         'book_copy_borrowed' => 'Копија је позајмљена и не може се обрисати.',
         'borrow_copy_already_borrowed' => 'Физичка јединица је већ издата другом кориснику.',
         'borrow_copy_borrowed_by' => 'Физичка јединица је издата кориснику :name до :date.',

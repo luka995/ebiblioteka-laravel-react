@@ -187,3 +187,21 @@ test('superadmin sees only inventory books of the active library', function () {
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $own->id);
 });
+
+test('the inventory pdf skips copies of archived titles', function () {
+    Storage::fake('inventory');
+
+    $library = Library::factory()->create();
+    $activeBook = Book::factory()->for($library)->create(['name' => 'Aktivni naslov']);
+    BookCopy::factory()->for($library)->for($activeBook)->create(['order_number' => '1']);
+
+    $archivedBook = Book::factory()->for($library)->create(['name' => 'Arhivirani naslov']);
+    BookCopy::factory()->for($library)->for($archivedBook)->create(['order_number' => '2']);
+    $archivedBook->delete();
+
+    $record = inventoryRecord($library);
+
+    (new GenerateInventoryBookPdf($record))->handle(app(InventoryBookPdfService::class));
+
+    expect($record->refresh()->rows_count)->toBe(1);
+});

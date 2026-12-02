@@ -234,8 +234,8 @@ export interface BookCopyWriteOff {
   book_copy_id: number | null
   book_id: number | null
   order_number: string | null
-  reason: 'out_of_date' | 'unusable'
-  reason_label: string
+  out_of_date: boolean
+  unusable: boolean
   occurred_at: string | null
   notice: string | null
   cancelled_at: string | null
