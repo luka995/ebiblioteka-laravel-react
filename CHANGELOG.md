@@ -1,5 +1,22 @@
 # Changelog
 
+## [02.12.2026] Revizija i pozajmice: skeniranje barkoda kamerom
+
+### Added
+
+- Reusable `BarcodeScannerDialog` baziran na `@zxing/browser` za EAN-13 i UPC-A barkodove, sa zadnjom kamerom, vibracijom pri prepoznavanju i lokalizovanim greškama; koristi se u reviziji i u izdavanju pozajmice.
+- Kamera se prikazuje samo na mobilnim uređajima (`max-width: 767px`); desktop zadržava hardverski čitač i ručni unos.
+- Revizija: dugme „Skeniraj kamerom“ popunjava barkod i pokreće postojeći lookup kopije, bez automatske potvrde.
+- Izdavanje pozajmice: kamera postoji uz polje korisnika i uz polje kopije; skeniranje popunjava polje i pokreće postojeći lookup, bez automatskog izdavanja.
+- ZXing se učitava dinamički tek pri otvaranju skenera, a kamera se gasi na prepoznati barkod, zatvaranje dijaloga ili grešku.
+- Skeniranje se zaustavlja na prvi prepoznati barkod i prikazuje poruke za odbijenu dozvolu, nedostupnu ili zauzetu kameru, nebezbedan HTTP kontekst i isteklo pokretanje.
+
+### Fixed
+
+- Skener sada čeka da `<video>` element bude montiran pre pokretanja; ranije je `videoRef` bio `null`, pa se `getUserMedia` nije ni pozivao i prikazivala se generička greška.
+- Sopstveni `getUserMedia` + `canplay` + `play()` sa timeoutom zamenjuje ZXing `decodeFromConstraints`, koji je u Chrome-u mogao zauvek da visi na `play()`.
+- Uklonjen privremeni dev debug panel; greške se i dalje loguju kroz `console.warn('[barcode-scanner] camera start failed', cause)`.
+
 ## [02.12.2026] Revizija: revizijski izveštaj u PDF-u
 
 ### Added

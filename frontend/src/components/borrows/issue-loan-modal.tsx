@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, BookOpen, CalendarClock, ScanBarcode, UserRound } from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarClock, Camera, ScanBarcode, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { normalizeBarcode } from '@/lib/barcode'
 import { useAuth } from '@/hooks/useAuth'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { DateInput } from '@/components/ui/date-input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BarcodeScannerDialog } from '@/components/barcode/barcode-scanner-dialog'
 import type {
   BookCopy,
   Borrow,
@@ -95,6 +97,7 @@ function copySummaryFromReservation(reservation: Reservation): BorrowCopyLookup 
 export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservation }: IssueLoanModalProps) {
   const { t } = useTranslation()
   const { activeLibrary } = useAuth()
+  const isMobile = useIsMobile()
   const [userTerm, setUserTerm] = useState('')
   const [copyTerm, setCopyTerm] = useState('')
   const [selectedUser, setSelectedUser] = useState<BorrowUserSummary | null>(null)
@@ -105,6 +108,7 @@ export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservati
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState<ReservationConflict | null>(null)
+  const [scanTarget, setScanTarget] = useState<'user' | 'copy' | null>(null)
 
   const reservationMode = reservation !== null && reservation !== undefined
 
@@ -135,6 +139,7 @@ export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservati
     setValidTill(isoDateAfterDays(activeLibrary?.lend_days ?? 30))
     setError(null)
     setConflict(null)
+    setScanTarget(null)
     setLookupBusy(false)
     setSubmitting(false)
 
@@ -345,6 +350,17 @@ export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservati
                     >
                       <UserRound />
                     </Button>
+                    {isMobile ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setScanTarget('user')}
+                        aria-label={t('scanner.actionUser')}
+                      >
+                        <Camera />
+                      </Button>
+                    ) : null}
                   </div>
                   {suggestions.length > 0 ? (
                     <div className="max-h-40 space-y-1 overflow-y-auto rounded-md border p-1">
@@ -432,6 +448,17 @@ export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservati
                   >
                     <ScanBarcode />
                   </Button>
+                  {isMobile ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setScanTarget('copy')}
+                      aria-label={t('scanner.actionCopy')}
+                    >
+                      <Camera />
+                    </Button>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -468,6 +495,24 @@ export function IssueLoanModal({ open, onClose, onSuccess, user, copy, reservati
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {scanTarget !== null ? (
+        <BarcodeScannerDialog
+          open
+          onClose={() => setScanTarget(null)}
+          onDetected={(value) => {
+            setScanTarget(null)
+
+            if (scanTarget === 'user') {
+              setUserTerm(value)
+              void lookupUser(value)
+            } else {
+              setCopyTerm(value)
+              void lookupCopy(value)
+            }
+          }}
+        />
+      ) : null}
 
       <AlertDialog open={conflict !== null} onOpenChange={(value) => !value && setConflict(null)}>
         <AlertDialogContent>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ArchiveX, CheckCircle2, ExternalLink, FileDown, ScanBarcode, Search, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArchiveX, Camera, CheckCircle2, ExternalLink, FileDown, ScanBarcode, Search, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { normalizeBarcode } from '@/lib/barcode'
@@ -14,9 +14,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageLoader } from '@/components/ui/loader'
 import { BookCopyRecErrorDialog, BookCopyWriteOffDialog } from '@/components/books/book-copy-action-dialogs'
+import { BarcodeScannerDialog } from '@/components/barcode/barcode-scanner-dialog'
 import { RevisionReportDialog } from '@/components/revision/revision-report-dialog'
 import { RevisionReportsCard } from '@/components/revision/revision-reports-card'
 import { useAuth } from '@/hooks/useAuth'
+import { useIsMobile } from '@/hooks/useIsMobile'
 import type { BookCopyConfirmation, BookCopyLookup, BookCopyStatus } from '@/types'
 
 const STATUS_VARIANTS: Record<BookCopyStatus, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -43,6 +45,7 @@ function today(): string {
 export function RevisionPage() {
   const { t } = useTranslation()
   const { can, activeLibrary, isLoading } = useAuth()
+  const isMobile = useIsMobile()
   const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const [barcode, setBarcode] = useState('')
@@ -55,6 +58,7 @@ export function RevisionPage() {
   const [recErrorCopy, setRecErrorCopy] = useState<BookCopyLookup | null>(null)
   const [recent, setRecent] = useState<RecentAction[]>([])
   const [reportOpen, setReportOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
 
   const focusScanner = () => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -64,7 +68,7 @@ export function RevisionPage() {
     if (!isLoading && activeLibrary) focusScanner()
   }, [isLoading, activeLibrary])
 
-  const lookup = async (value: string) => {
+  const lookup = async (value: string, options?: { focusInput?: boolean }) => {
     const normalized = normalizeBarcode(value)
     if (!normalized) return
 
@@ -88,7 +92,7 @@ export function RevisionPage() {
       setBarcode('')
     } finally {
       setIsLookingUp(false)
-      focusScanner()
+      if (options?.focusInput !== false) focusScanner()
     }
   }
 
@@ -237,6 +241,12 @@ export function RevisionPage() {
               <Search />
               {t('revision.scanButton')}
             </Button>
+            {isMobile ? (
+              <Button type="button" variant="outline" onClick={() => setScannerOpen(true)}>
+                <Camera />
+                {t('scanner.action')}
+              </Button>
+            ) : null}
           </form>
           <p className="text-xs text-muted-foreground">{t('revision.scanHint')}</p>
         </CardContent>
@@ -368,6 +378,17 @@ export function RevisionPage() {
       </Card>
 
       <RevisionReportsCard libraryId={activeLibrary.id} />
+
+      {scannerOpen ? (
+        <BarcodeScannerDialog
+          open
+          onClose={() => setScannerOpen(false)}
+          onDetected={(value) => {
+            setScannerOpen(false)
+            void lookup(value, { focusInput: false })
+          }}
+        />
+      ) : null}
 
       {writeOffCopy ? (
         <BookCopyWriteOffDialog

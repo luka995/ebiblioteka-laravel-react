@@ -718,6 +718,22 @@
     "jmbgInvalid": "JMBG mora imati tačno 13 cifara.",
     "placeDuplicate": "Mesto sa tim nazivom već postoji u izabranoj regiji."
   },
+  "scanner": {
+    "action": "Skeniraj kamerom",
+    "actionUser": "Skeniraj karticu korisnika",
+    "actionCopy": "Skeniraj barkod knjige",
+    "title": "Skeniranje barkoda",
+    "hint": "Postavite barkod unutar okvira. Skeniranje se zaustavlja čim se barkod prepozna.",
+    "starting": "Pokretanje kamere…",
+    "errors": {
+      "permission": "Pristup kameri je odbijen. Dozvolite kameru u podešavanjima pregledača ili unesite barkod ručno.",
+      "unsupported": "Kamera nije dostupna na ovom uređaju.",
+      "busy": "Kameru trenutno koristi druga aplikacija. Zatvorite je i pokušajte ponovo.",
+      "timeout": "Kamera se nije pokrenula na vreme. Proverite dozvolu i pokušajte ponovo.",
+      "insecure": "Kamera radi samo preko HTTPS veze.",
+      "failed": "Kameru nije moguće pokrenuti. Pokušajte ponovo ili unesite barkod ručno."
+    }
+  },
   "common": {
     "save": "Sačuvaj",
     "add": "Dodaj",

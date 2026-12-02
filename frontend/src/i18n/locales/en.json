@@ -718,6 +718,22 @@
     "jmbgInvalid": "JMBG must contain exactly 13 digits.",
     "placeDuplicate": "A place with that name already exists in the selected region."
   },
+  "scanner": {
+    "action": "Scan with camera",
+    "actionUser": "Scan user card",
+    "actionCopy": "Scan book barcode",
+    "title": "Scan barcode",
+    "hint": "Place the barcode inside the frame. Scanning stops as soon as it is recognised.",
+    "starting": "Starting camera…",
+    "errors": {
+      "permission": "Camera access was denied. Allow camera access in your browser settings or enter the barcode manually.",
+      "unsupported": "Camera is not available on this device.",
+      "busy": "The camera is being used by another app. Close it and try again.",
+      "timeout": "The camera did not start in time. Check the permission and try again.",
+      "insecure": "The camera only works over HTTPS.",
+      "failed": "Could not start the camera. Try again or enter the barcode manually."
+    }
+  },
   "common": {
     "save": "Save",
     "add": "Add",
