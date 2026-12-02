@@ -42,7 +42,12 @@ class TurnstileService
                 return false;
             }
 
-            if ($expectedHostnames !== [] && ! in_array($result['hostname'] ?? null, $expectedHostnames, true)) {
+            if ($expectedHostnames !== [] && ! $this->hostnameIsAllowed($result['hostname'] ?? null, $expectedHostnames)) {
+                Log::warning('Cloudflare Turnstile hostname nije dozvoljen.', [
+                    'hostname' => $result['hostname'] ?? null,
+                    'allowed' => $expectedHostnames,
+                ]);
+
                 return false;
             }
 
@@ -54,5 +59,36 @@ class TurnstileService
 
             return false;
         }
+    }
+
+    /**
+     * Root domen dozvoljava i sve njegove poddomene, isto kao Cloudflare
+     * hostname management. Lookalike domeni (npr. evil-ebiblioteka.rs) ne
+     * prolaze jer se traži granica tačke.
+     *
+     * @param  array<int, string>  $allowedHostnames
+     */
+    private function hostnameIsAllowed(?string $hostname, array $allowedHostnames): bool
+    {
+        if ($hostname === null) {
+            return false;
+        }
+
+        $hostname = strtolower(rtrim($hostname, '.'));
+
+        foreach ($allowedHostnames as $allowedHostname) {
+            $allowedHostname = strtolower(trim($allowedHostname));
+            $allowedHostname = trim($allowedHostname, '.');
+
+            if ($allowedHostname === '') {
+                continue;
+            }
+
+            if ($hostname === $allowedHostname || str_ends_with($hostname, '.'.$allowedHostname)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

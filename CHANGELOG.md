@@ -6,6 +6,18 @@
 
 - `GraduationCap` ikona na karticama odeljenja više nije na plavoj podlozi u dark temi; podloga je neutralna (`brand/10`), a ikona svetla. Light tema zadržava plavu podlogu.
 
+## [02.12.2026] Turnstile: root domen pokriva poddomene
+
+### Changed
+
+- `TurnstileService` hostname provera prihvata tačan domen i sve njegove poddomene, usklađeno sa Cloudflare hostname management-om; `ebiblioteka.rs` pokriva `demo.ebiblioteka.rs` i `dashboard.ebiblioteka.rs`.
+- `.env` i dokumentacija: `TURNSTILE_HOSTNAMES=ebiblioteka.rs,localhost`; Cloudflare widget ne prihvata `*`, već root domen automatski dozvoljava poddomene.
+- Neuspešna hostname provera se loguje sa stvarnim i dozvoljenim hostname-ovima.
+
+### Tests
+
+- `TurnstileServiceTest` pokriva root domen, poddomen, lookalike domen i domen koji sadrži root.
+
 ## [02.12.2026] Revizija i pozajmice: skeniranje barkoda kamerom
 
 ### Added

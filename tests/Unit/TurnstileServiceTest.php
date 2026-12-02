@@ -27,6 +27,34 @@ test('turnstile verify accepts a matching action and hostname', function () {
     expect($service->verify('token', '127.0.0.1', 'contact', ['demo.ebiblioteka.rs']))->toBeTrue();
 });
 
+test('turnstile verify accepts a subdomain when the root domain is allowed', function () {
+    Http::fake([
+        'challenges.cloudflare.com/*' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'dashboard.ebiblioteka.rs',
+        ], 200),
+    ]);
+
+    $service = new TurnstileService('test-secret');
+
+    expect($service->verify('token', '127.0.0.1', 'login', ['ebiblioteka.rs']))->toBeTrue();
+});
+
+test('turnstile verify accepts the root domain itself when allowed', function () {
+    Http::fake([
+        'challenges.cloudflare.com/*' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'ebiblioteka.rs',
+        ], 200),
+    ]);
+
+    $service = new TurnstileService('test-secret');
+
+    expect($service->verify('token', '127.0.0.1', 'login', ['ebiblioteka.rs']))->toBeTrue();
+});
+
 test('turnstile verify rejects a mismatched action', function () {
     Http::fake([
         'challenges.cloudflare.com/*' => Http::response([
@@ -53,6 +81,34 @@ test('turnstile verify rejects an unapproved hostname', function () {
     $service = new TurnstileService('test-secret');
 
     expect($service->verify('token', '127.0.0.1', 'contact', ['demo.ebiblioteka.rs']))->toBeFalse();
+});
+
+test('turnstile verify rejects a lookalike domain when the root domain is allowed', function () {
+    Http::fake([
+        'challenges.cloudflare.com/*' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'evil-ebiblioteka.rs',
+        ], 200),
+    ]);
+
+    $service = new TurnstileService('test-secret');
+
+    expect($service->verify('token', '127.0.0.1', 'login', ['ebiblioteka.rs']))->toBeFalse();
+});
+
+test('turnstile verify rejects a domain that only contains the allowed root domain', function () {
+    Http::fake([
+        'challenges.cloudflare.com/*' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'ebiblioteka.rs.evil.com',
+        ], 200),
+    ]);
+
+    $service = new TurnstileService('test-secret');
+
+    expect($service->verify('token', '127.0.0.1', 'login', ['ebiblioteka.rs']))->toBeFalse();
 });
 
 test('turnstile verify returns false when Cloudflare reports success false', function () {

@@ -102,19 +102,22 @@ Auth endpointi:
 - `POST /api/v1/auth/password/...` — zaboravljena lozinka / reset
 - `PUT  /api/v1/auth/active-library` — kontekst aktivne biblioteke
 
-## Cloudflare Turnstile (kontakt forma)
+## Cloudflare Turnstile (javne forme i prijava)
 
-Javna kontakt forma (`POST /kontakt`) je zaštićena **Cloudflare Turnstile** (Managed mode)
-pored standardne Laravel validacije i rate limiting-a (`5/min` po IP adresi).
+Javna kontakt forma (`POST /kontakt`), registracija škole (`POST /registracija`) i
+prijava (`POST /api/v1/auth/login`) zaštićene su **Cloudflare Turnstile** (Managed mode)
+pored standardne Laravel validacije i rate limiting-a.
 
-- `TURNSTILE_SITE_KEY` — koristi frontend (Blade kontakt forma); javna vrednost.
+- `TURNSTILE_SITE_KEY` — koristi frontend (Blade forme i React prijava); javna vrednost.
 - `TURNSTILE_SECRET` — koristi **isključivo** Laravel backend (`TurnstileService`); nikada se ne izlaže frontend-u niti commit-uje.
-- `TURNSTILE_HOSTNAMES` — allowlist frontend hostname-a koji siteverify prihvata (npr. `demo.ebiblioteka.rs`); u produkciji nikada ne navoditi `localhost`/`127.0.0.1`.
+- `TURNSTILE_HOSTNAMES` — allowlist frontend hostname-a koji siteverify prihvata. Root domen pokriva i sve svoje poddomene: `ebiblioteka.rs` dozvoljava i `demo.ebiblioteka.rs` i `dashboard.ebiblioteka.rs`. U produkciji nikada ne navoditi `localhost`/`127.0.0.1`.
 
 Vrednosti se podešavaju u Cloudflare dashboardu (Turnstile → Add widget), a zatim u `.env`:
-`TURNSTILE_SITE_KEY` i `TURNSTILE_SECRET`. Backend uvek verifikuje token server-side
-(fail-closed): bez uspešne verifikacije poruka se ne prihvata. Siteverify dodatno
-proverava `action` (`contact`) i `hostname` prema `TURNSTILE_HOSTNAMES`.
+`TURNSTILE_SITE_KEY` i `TURNSTILE_SECRET`. Cloudflare hostname management ne prihvata
+`*`, ali dodavanje root domena automatski dozvoljava sve poddomene. Backend uvek
+verifikuje token server-side (fail-closed): bez uspešne verifikacije zahtev se ne
+prihvata. Siteverify dodatno proverava `action` (`contact`, `library_request`, `login`)
+i `hostname` prema `TURNSTILE_HOSTNAMES`.
 
 ## Referencijalni integritet (brisanje naloga)
 

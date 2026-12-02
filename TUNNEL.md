@@ -120,7 +120,24 @@ samo za server→server pozive (npr. `fastcgi_pass ebiblioteka-php:9000`).
 Za lokalni rad bez tunela, vrati na `http://localhost:3001`. Izmena `.env`
 prolazi na sledeći request (config se ne kešira).
 
-## 7. Autostart (opciono)
+## 7. Turnstile i tunel
+
+React prijava se otvara na `https://dashboard.ebiblioteka.rs`, a API pozivi idu na
+`https://demo.ebiblioteka.rs`, pa Turnstile mora da dozvoli oba hostname-a.
+
+1. **Cloudflare dashboard** → Turnstile → widget → Settings → Hostname Management
+   → dodaj `ebiblioteka.rs`. Root domen automatski pokriva `demo.ebiblioteka.rs` i
+   `dashboard.ebiblioteka.rs`; wildcard `*.ebiblioteka.rs` nije podržan u polju.
+2. U `.env` postavi:
+   ```env
+   TURNSTILE_HOSTNAMES=ebiblioteka.rs,localhost
+   ```
+3. Ako koristiš `config:cache`, pokreni `php artisan config:clear` da bi se nova
+   vrednost učitala.
+
+Detalji su u `README.md` (sekcija Cloudflare Turnstile).
+
+## 8. Autostart (opciono)
 
 Da bi tunel preživeo restart mašine i log-ovanje/isključenje terminala, registruj
 ga kao systemd servis:
