@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, ArchiveX, CheckCircle2, ExternalLink, ScanBarcode, Search, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArchiveX, CheckCircle2, ExternalLink, FileDown, ScanBarcode, Search, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { normalizeBarcode } from '@/lib/barcode'
@@ -13,6 +14,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PageLoader } from '@/components/ui/loader'
 import { BookCopyRecErrorDialog, BookCopyWriteOffDialog } from '@/components/books/book-copy-action-dialogs'
+import { RevisionReportDialog } from '@/components/revision/revision-report-dialog'
+import { RevisionReportsCard } from '@/components/revision/revision-reports-card'
 import { useAuth } from '@/hooks/useAuth'
 import type { BookCopyConfirmation, BookCopyLookup, BookCopyStatus } from '@/types'
 
@@ -40,6 +43,7 @@ function today(): string {
 export function RevisionPage() {
   const { t } = useTranslation()
   const { can, activeLibrary, isLoading } = useAuth()
+  const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const [barcode, setBarcode] = useState('')
   const [copy, setCopy] = useState<BookCopyLookup | null>(null)
@@ -50,6 +54,7 @@ export function RevisionPage() {
   const [writeOffCopy, setWriteOffCopy] = useState<BookCopyLookup | null>(null)
   const [recErrorCopy, setRecErrorCopy] = useState<BookCopyLookup | null>(null)
   const [recent, setRecent] = useState<RecentAction[]>([])
+  const [reportOpen, setReportOpen] = useState(false)
 
   const focusScanner = () => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -191,9 +196,15 @@ export function RevisionPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h2 className="font-brand-heading text-2xl font-bold tracking-tight">{t('revision.title')}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t('revision.subtitle')}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="font-brand-heading text-2xl font-bold tracking-tight">{t('revision.title')}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t('revision.subtitle')}</p>
+        </div>
+        <Button variant="outline" onClick={() => setReportOpen(true)}>
+          <FileDown />
+          {t('revision.reportAction')}
+        </Button>
       </div>
 
       <Card>
@@ -356,6 +367,8 @@ export function RevisionPage() {
         </CardContent>
       </Card>
 
+      <RevisionReportsCard libraryId={activeLibrary.id} />
+
       {writeOffCopy ? (
         <BookCopyWriteOffDialog
           open
@@ -371,6 +384,16 @@ export function RevisionPage() {
           copy={recErrorCopy}
           onClose={() => setRecErrorCopy(null)}
           onSuccess={handleRecErrorSuccess}
+        />
+      ) : null}
+
+      {reportOpen ? (
+        <RevisionReportDialog
+          open
+          onClose={() => setReportOpen(false)}
+          onSuccess={() => {
+            void queryClient.invalidateQueries({ queryKey: ['revision-reports'] })
+          }}
         />
       ) : null}
     </div>

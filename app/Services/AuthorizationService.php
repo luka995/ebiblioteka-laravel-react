@@ -15,6 +15,7 @@ use App\Models\News;
 use App\Models\Place;
 use App\Models\Region;
 use App\Models\Reservation;
+use App\Models\RevisionReport;
 use App\Models\SchoolClass;
 use App\Models\SchoolYear;
 use App\Models\Tag;
@@ -81,6 +82,7 @@ class AuthorizationService
             'book_imports' => $this->collectionPermissions($actor, BookImport::class),
             'user_imports' => $this->collectionPermissions($actor, UserImport::class),
             'inventory_books' => $this->collectionPermissions($actor, InventoryBook::class),
+            'revision_reports' => $this->collectionPermissions($actor, RevisionReport::class),
             'barcode_print_jobs' => $this->collectionPermissions($actor, BarcodePrintJob::class),
             'news' => $this->collectionPermissions($actor, News::class),
             'reservations' => $this->collectionPermissions($actor, Reservation::class),

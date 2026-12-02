@@ -101,7 +101,7 @@ services:
       TZ: Europe/Belgrade
     volumes:
       - ./:/var/www/html:rw
-    command: php artisan queue:work database --queue=inventory --sleep=3 --tries=1 --timeout=600
+    command: php -d memory_limit=512M artisan queue:work database --queue=inventory --sleep=3 --tries=1 --timeout=600
     restart: unless-stopped
     depends_on:
       postgres:

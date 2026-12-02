@@ -1,5 +1,32 @@
 # Changelog
 
+## [02.12.2026] Revizija: revizijski izveštaj u PDF-u
+
+### Added
+
+- `RevisionReportQueryService` i `RevisionReportDTO` sa portom legacy `BookCopyRepository` pravila za sve agregate i liste.
+- „Nije nađena“ jedinica se izvodi iz odsustva potvrde u periodu, uz isključivanje pozajmljenih, otpisanih i `rec_error` jedinica.
+- `RevisionReportPdfService` generiše „Zapisnik o reviziji bibliotečke građe“ direktno u PDF, sa istim sekcijama i kolonama kao legacy izveštaj; nema HTML izveštaja.
+- `revision_reports` tabela, `RevisionReport` model i `RevisionReportStatus` za čuvanje zahteva i statusa generisanja.
+- `GenerateRevisionReportPdf` queue posao generiše PDF na privatni `inventory` disk, po uzoru na inventarnu knjigu.
+- API `GET/POST /api/v1/revision-reports`, `GET /api/v1/revision-reports/{id}/download`, `DELETE /api/v1/revision-reports/{id}`, policy i `revision_reports` permisije. PDF se uvek generiše kroz queue i čuva; nema sinhronog HTTP PDF endpointa niti endpointa za pojedinačni zahtev.
+- Frontend dijalog na `/revision` pokreće generisanje u pozadini, a kartica „Prethodni revizijski izveštaji“ prikazuje status, period i preuzimanje PDF-a.
+- Superadmin i bibliotečki admin mogu da obrišu prethodni izveštaj; brisanje uklanja i zapis i PDF fajl sa privatnog diska.
+- PDF ima link `ebiblioteka.rs` u headeru i footeru svake strane.
+- PDF tabele se sada crtaju direktno red-po-red; zaglavlje tabele se ponavlja samo kada stvarno pređe na novu stranu, ne na svakih 100 redova.
+- Svaka kategorija ima naslov iznad svoje tabele; veliki fond ostaje u granicama memorije, a `queue-inventory` worker ima `memory_limit=512M`.
+- Prva strana izveštaja je redizajnirana: naslov, biblioteka, period, datum generisanja i pregled osnovnih brojeva u karticama.
+- Opisi tipova tabela na prvoj strani su krupniji (10.5pt) i klikabilni; vode direktno na odgovarajuću tabelu u PDF-u.
+- Tabele su krupnije (10pt), sa fiksnim širinama kolona, svetloplavim zaglavljem i naizmeničnim redovima.
+- `GenerateRevisionReportPdf::failed()` označava zahtev kao failed i kada worker bude prekinut pre završetka.
+- Prevodi izveštaja na engleski, srpski latinični i srpski ćirilični jezik.
+
+### Tests
+
+- `RevisionReportApiTest` pokriva potvrde, „nije nađeno“, pozajmljene, otpisane sa oba razloga, `rec_error`, otpise pre perioda i potvrde van perioda.
+- `RevisionReportManagementApiTest` pokriva čuvanje zahteva, queue generisanje, status, privatni fajl, listu po biblioteci, download, brisanje zapisa i fajla i greške.
+- Puna PHP suite: 758 testa / 3242 assertion; frontend build prolazi.
+
 ## [02.12.2026] Revizija: frontend workspace i klasičan otpis
 
 ### Added

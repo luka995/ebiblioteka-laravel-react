@@ -19,6 +19,7 @@ use App\Http\Controllers\PlacesController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegionsController;
 use App\Http\Controllers\ReservationsController;
+use App\Http\Controllers\RevisionReportsController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\SchoolClassesController;
 use App\Http\Controllers\SchoolYearsController;
@@ -298,6 +299,17 @@ Route::prefix('v1')->middleware('auth')->group(function (): void {
         ->middlewareFor('index', 'can:viewAny,App\Models\InventoryBook')
         ->middlewareFor('store', 'can:create,App\Models\InventoryBook')
         ->middlewareFor('show', 'can:view,inventoryBook');
+
+    Route::controller(RevisionReportsController::class)->prefix('revision-reports')->group(function (): void {
+        Route::get('/{revisionReport}/download', 'download')->middleware('can:download,revisionReport');
+        Route::delete('/{revisionReport}', 'destroy')->middleware('can:delete,revisionReport');
+    });
+    Route::apiResource('revision-reports', RevisionReportsController::class)
+        ->only(['index', 'store'])
+        ->names('api.v1.revision-reports')
+        ->parameter('revision-reports', 'revisionReport')
+        ->middlewareFor('index', 'can:viewAny,App\Models\RevisionReport')
+        ->middlewareFor('store', 'can:create,App\Models\RevisionReport');
 
     // Imports
     Route::controller(BookImportsController::class)->prefix('book-imports')->group(function (): void {

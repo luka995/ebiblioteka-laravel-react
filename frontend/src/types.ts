@@ -326,6 +326,30 @@ export interface InventoryBook {
   }
 }
 
+export type RevisionReportStatus = 'pending' | 'processing' | 'completed' | 'failed'
+
+export interface RevisionReport {
+  id: number
+  library_id: number
+  library_name?: string | null
+  requested_by?: string | null
+  status: RevisionReportStatus
+  status_label: string
+  from_date: string
+  to_date: string
+  file_size: number | null
+  locale: string
+  started_at: string | null
+  finished_at: string | null
+  failure_reason: string | null
+  created_at: string
+  can?: {
+    view: boolean
+    download: boolean
+    delete?: boolean
+  }
+}
+
 export type BarcodePrintJobStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
 export type BarcodePrintJobScope = 'library' | 'list'
