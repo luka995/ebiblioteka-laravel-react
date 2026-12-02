@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArchiveX, ArrowLeft, BookCheck, Eye, FileDown, ImagePlus, MoreHorizontal, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react'
+import { ArchiveX, ArrowLeft, BookCheck, Eye, FileDown, ImagePlus, MoreHorizontal, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { storageUrl } from '@/lib/environment'
@@ -85,16 +85,6 @@ export function BookDetailPage() {
     setSelected(checked ? copies.map((copy) => copy.id) : [])
   }
 
-  const cancelWriteOff = async (copy: BookCopy) => {
-    try {
-      await api.post(apiPaths.bookCopyWriteOffCancel(copy.id))
-      refresh()
-      toast.success(t('books.copies.writeOffCancelled'))
-    } catch (error) {
-      if (error instanceof ApiError) toast.error(error.messageText ?? t('errors.unexpected'))
-    }
-  }
-
   const deleteCopy = async (copy: BookCopy) => {
     try {
       await api.delete(apiPaths.bookCopy(copy.id))
@@ -147,16 +137,16 @@ export function BookDetailPage() {
             {t('books.copies.recErrorAction')}
           </DropdownMenuItem>
         ) : null}
-        {copy.can?.writeOff && copy.status !== 'written_off' ? (
+        {copy.can?.writeOff && copy.status !== 'written_off' && !copy.borrowed && !copy.reserved ? (
           <DropdownMenuItem onSelect={() => setWriteOffCopy(copy)}>
             <ArchiveX />
             {t('books.copies.writeOffAction')}
           </DropdownMenuItem>
         ) : null}
         {copy.status === 'written_off' ? (
-          <DropdownMenuItem onSelect={() => void cancelWriteOff(copy)}>
-            <RotateCcw />
-            {t('books.copies.cancelWriteOff')}
+          <DropdownMenuItem onSelect={() => setWriteOffCopy(copy)}>
+            <Pencil />
+            {t('books.copies.changeWriteOff')}
           </DropdownMenuItem>
         ) : null}
         {copy.can?.delete && !copy.borrowed ? (

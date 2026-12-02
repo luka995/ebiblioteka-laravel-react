@@ -1,5 +1,32 @@
 # Changelog
 
+## [02.12.2026] Revizija: frontend workspace i klasičan otpis
+
+### Added
+
+- Stranica `/revision` i stavka „Revizija“ u navigaciji za osoblje; unos barkoda/inventarnog broja radi sa hardverskim čitačem i ručnim unosom.
+- Revizijska kartica kopije sa statusom, poslednjom potvrdom i aktivnim otpisom; potvrda ispravnosti sa datumom, otpis kroz modal i rešavanje `rec_error` greške.
+- Lista poslednjih skeniranja sa undo akcijom za potvrde i novokreirane otpise.
+- `BookCopyWriteOffDialog` sada radi u dva režima: kreiranje otpisa i izmena postojećeg otpisa preko `PATCH` endpointa; poništaj otpisa je u istom modalu uz potvrdu.
+- Akcija otpisa je dostupna i u globalnoj listi kopija, detalju knjige i detalju kopije.
+- `occurred_at_iso` u `BookCopyWriteOffResource` za ispravan prikaz datuma u `DateInput` kontroli.
+- `BookHistoryActionEnum` sa `EnumToArray` i prevodima za sve audit akcije; `BookHistoryResource` vraća i `action_label`, dok nepoznate legacy akcije ostaju čitljive kao sirovi string.
+
+### Changed
+
+- Za otpisanu kopiju dugme „Poništi otpis“ zamenjeno je akcijom „Promeni otpis“ koja otvara isti modal; nema više direktnog poništaja sa prikaza kopije.
+- Kartica „Revizija“ na `/books` pozicionirana je odmah nakon kartice „PDF knjiga inventara“.
+- Srpski (latinični i ćirilični) i engleski prevodi prošireni su za revizijski ekran, izmenu otpisa i potvrdu poništaja.
+
+### Notes
+
+- Kamera nije deo F3. U F6 je predviđena samo za telefone i tablete, sa lazy učitavanjem i fallback-om na polje za barkod; na desktop/laptopu se ne prikazuje.
+
+### Tests
+
+- `npm run build` (tsc + vite) prolazi.
+- PHP suite: 743 testa / 3176 assertion; dodata je provera `occurred_at_iso` i enum labela.
+
 ## [02.12.2026] Revizija: API potvrda, lookup i izmena otpisa
 
 ### Added
@@ -8,7 +35,6 @@
 - `BookCopyLookupService` i `GET /api/v1/book-copies/lookup?barcode=...` za pronalaženje kopije u aktivnoj biblioteci, sa normalizacijom EAN-13 i fallback-om na inventarni broj.
 - API rute `POST/GET/DELETE /api/v1/book-copies/{id}/confirmations`, `BookCopyConfirmationResource` i `BookCopyPolicy::confirm`.
 - `PATCH /api/v1/book-copies/{id}/write-off` za izmenu `out_of_date` i `unusable` flagova na aktivnom otpisu.
-- `BookHistoryActionEnum` sa `EnumToArray` i prevodima za sve audit akcije; `BookHistoryResource` vraća i `action_label`, dok nepoznate legacy akcije ostaju čitljive kao sirovi string.
 - History akcije `write_off_created`, `write_off_cancelled`, `copy_confirmed` i `copy_confirmation_deleted`; svaka revizijska akcija beleži aktora i meta podatke.
 
 ### Changed
@@ -20,7 +46,7 @@
 ### Tests
 
 - `BookCopyConfirmationApiTest` pokriva potvrde, soft delete, lookup, normalizaciju barkoda, scope biblioteke, permisije i `PATCH` otpisa.
-- Puna PHP suite: 743 testa / 3180 assertion; frontend build prolazi.
+- Puna PHP suite: 742 testa / 3173 assertion; frontend build prolazi.
 
 ## [02.12.2026] Revizija: potvrde ispravnosti i otpis sa dva razloga
 

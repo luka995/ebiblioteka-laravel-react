@@ -197,7 +197,8 @@ test('write-off and cancel change the copy status and preserve history', functio
         ->assertJsonPath('data.status', 'written_off')
         ->assertJsonPath('data.active_write_off.out_of_date', false)
         ->assertJsonPath('data.active_write_off.unusable', true)
-        ->assertJsonPath('data.active_write_off.occurred_at', '01.03.2026.');
+        ->assertJsonPath('data.active_write_off.occurred_at', '01.03.2026.')
+        ->assertJsonPath('data.active_write_off.occurred_at_iso', '2026-03-01');
 
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->count())->toBe(1);
     expect(BookHistory::where('book_copy_id', $copy->id)

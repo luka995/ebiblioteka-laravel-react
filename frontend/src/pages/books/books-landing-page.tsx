@@ -37,6 +37,14 @@ export function BooksLandingPage() {
       title: t('books.cards.inventoryTitle'),
       description: t('books.cards.inventoryDescription'),
     },
+    ...(can('book_copies.viewAny')
+      ? [{
+          to: '/revision',
+          icon: ScanBarcode,
+          title: t('revision.title'),
+          description: t('revision.subtitle'),
+        }]
+      : []),
     {
       to: '/books/barcode-print',
       icon: ScanBarcode,

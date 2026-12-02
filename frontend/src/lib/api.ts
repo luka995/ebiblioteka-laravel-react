@@ -338,7 +338,11 @@ export const apiPaths = {
   bookCopies: (bookId: number) => `/api/v1/books/${bookId}/copies`,
   bookCopiesList: '/api/v1/book-copies',
   bookCopiesArchive: '/api/v1/book-copies/archive',
+  bookCopyLookup: '/api/v1/book-copies/lookup',
   bookCopy: (id: number) => `/api/v1/book-copies/${id}`,
+  bookCopyConfirmations: (id: number) => `/api/v1/book-copies/${id}/confirmations`,
+  bookCopyConfirmation: (id: number, confirmationId: number) =>
+    `/api/v1/book-copies/${id}/confirmations/${confirmationId}`,
   bookCopyRestore: (id: number) => `/api/v1/book-copies/${id}/restore`,
   bookCopyForce: (id: number) => `/api/v1/book-copies/${id}/force`,
   bookCopyWriteOff: (id: number) => `/api/v1/book-copies/${id}/write-off`,

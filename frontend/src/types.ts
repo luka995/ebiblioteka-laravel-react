@@ -238,6 +238,7 @@ export interface BookCopyWriteOff {
   out_of_date: boolean
   unusable: boolean
   occurred_at: string | null
+  occurred_at_iso: string | null
   notice: string | null
   cancelled_at: string | null
   created_by?: string | null
@@ -295,6 +296,13 @@ export interface BookCopy {
   created_at: string
   updated_at: string
   can?: ResourceCan
+}
+
+export interface BookCopyLookup extends BookCopy {
+  confirmed_today: boolean
+  can_confirm: boolean
+  can_write_off: boolean
+  can_update_write_off: boolean
 }
 
 export type InventoryBookStatus = 'pending' | 'processing' | 'completed' | 'failed'

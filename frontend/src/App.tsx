@@ -31,6 +31,7 @@ import { BooksInventoryBooksPage } from '@/pages/books/books-inventory-books-pag
 import { BooksBarcodePrintPage } from '@/pages/books/books-barcode-print-page'
 import { BookImportsPage } from '@/pages/books/book-imports-page'
 import { BookImportDetailPage } from '@/pages/books/book-import-detail-page'
+import { RevisionPage } from '@/pages/revision/revision-page'
 import { LibraryBorrowsPage } from '@/pages/borrows/library-borrows-page'
 import { MyBorrowsPage } from '@/pages/borrows/my-borrows-page'
 import { CatalogBookPage } from '@/pages/catalog/catalog-book-page'
@@ -92,6 +93,7 @@ function App() {
           <Route path="/books/titles/:id" element={<BookDetailPage />} />
           <Route path="/books/copies" element={<BookCopiesPage />} />
           <Route path="/books/copies/:id" element={<BookCopyDetailPage />} />
+          <Route path="/revision" element={<RevisionPage />} />
           <Route path="/books/archive" element={<BooksArchivePage />} />
           <Route path="/books/inventory-books" element={<BooksInventoryBooksPage />} />
           <Route path="/books/barcode-print" element={<BooksBarcodePrintPage />} />

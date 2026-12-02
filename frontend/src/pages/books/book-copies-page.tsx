@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { BookCheck, Eye, FileSpreadsheet, Filter, Plus, Printer, Search } from 'lucide-react'
+import { ArchiveX, BookCheck, Eye, FileSpreadsheet, Filter, Pencil, Plus, Printer, Search } from 'lucide-react'
 import { api, apiPaths } from '@/lib/api'
 import { normalizeBarcode } from '@/lib/barcode'
 import { Badge } from '@/components/ui/badge'
@@ -14,6 +14,7 @@ import { PageLoader } from '@/components/ui/loader'
 import { SortableTableHead } from '@/components/ui/sortable-table-head'
 import { PaginationBar } from '@/components/pagination-bar'
 import { BookCopyBarcodePrintModal } from '@/components/books/book-copy-barcode-print-modal'
+import { BookCopyWriteOffDialog } from '@/components/books/book-copy-action-dialogs'
 import { BookCopiesMobileList } from '@/components/books/book-copies-mobile-list'
 import { BookCopyQuickAddModal } from '@/components/books/book-copy-quick-add-modal'
 import { IssueLoanModal } from '@/components/borrows/issue-loan-modal'
@@ -73,6 +74,7 @@ export function BookCopiesPage() {
   const [printOpen, setPrintOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   const [issueCopy, setIssueCopy] = useState<BookCopy | null>(null)
+  const [writeOffCopy, setWriteOffCopy] = useState<BookCopy | null>(null)
 
   useEffect(() => {
     setBarcodeInput(barcode)
@@ -329,6 +331,17 @@ export function BookCopiesPage() {
                           {t('borrows.issueAction')}
                         </Button>
                       ) : null}
+                      {copy.can?.writeOff && (copy.status === 'written_off' || (!copy.borrowed && !copy.reserved)) ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => setWriteOffCopy(copy)}
+                          aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                          title={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                        >
+                          {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
+                        </Button>
+                      ) : null}
                       <Button asChild variant="ghost" size="icon-sm" aria-label={t('books.copies.viewDetail')}>
                         <Link to={`/books/copies/${copy.id}`}>
                           <Eye />
@@ -362,6 +375,16 @@ export function BookCopiesPage() {
                   {can('borrows.create') && (copy.status === 'available' || copy.status === 'reserved') ? (
                     <Button variant="ghost" size="icon-sm" onClick={() => setIssueCopy(copy)} aria-label={t('borrows.issueAction')}>
                       <BookCheck />
+                    </Button>
+                  ) : null}
+                  {copy.can?.writeOff && (copy.status === 'written_off' || (!copy.borrowed && !copy.reserved)) ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setWriteOffCopy(copy)}
+                      aria-label={t(copy.status === 'written_off' ? 'books.copies.changeWriteOff' : 'books.copies.writeOffAction')}
+                    >
+                      {copy.status === 'written_off' ? <Pencil /> : <ArchiveX />}
                     </Button>
                   ) : null}
                   <Button asChild variant="ghost" size="icon-sm" aria-label={t('books.copies.viewDetail')}>
@@ -404,6 +427,17 @@ export function BookCopiesPage() {
           open
           copy={issueCopy}
           onClose={() => setIssueCopy(null)}
+          onSuccess={() => {
+            void copiesQuery.refetch()
+          }}
+        />
+      ) : null}
+
+      {writeOffCopy ? (
+        <BookCopyWriteOffDialog
+          open
+          copy={writeOffCopy}
+          onClose={() => setWriteOffCopy(null)}
           onSuccess={() => {
             void copiesQuery.refetch()
           }}

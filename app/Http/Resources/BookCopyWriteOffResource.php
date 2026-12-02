@@ -24,6 +24,7 @@ class BookCopyWriteOffResource extends JsonResource
             'out_of_date' => $this->out_of_date,
             'unusable' => $this->unusable,
             'occurred_at' => $this->occurred_at?->format('d.m.Y.'),
+            'occurred_at_iso' => $this->occurred_at?->toDateString(),
             'notice' => $this->notice,
             'cancelled_at' => $this->cancelled_at?->format('d.m.Y. H:i'),
             'created_by' => $this->whenLoaded('createdBy', fn () => $this->createdBy?->displayName()),

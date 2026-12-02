@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BadgeCheck, BookCheck, BookOpen, Building2, ChevronDown, ClipboardList, FileSpreadsheet, FolderTree, GraduationCap, KeyRound, LayoutDashboard, LogOut, Map, MapPin, Menu, Moon, Newspaper, PenLine, Settings, SlidersHorizontal, Sun, Tag, Users, X } from 'lucide-react'
+import { BadgeCheck, BookCheck, BookOpen, Building2, ChevronDown, ClipboardList, FileSpreadsheet, FolderTree, GraduationCap, KeyRound, LayoutDashboard, LogOut, Map, MapPin, Menu, Moon, Newspaper, PenLine, ScanBarcode, Settings, SlidersHorizontal, Sun, Tag, Users, X } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useAuth } from '@/hooks/useAuth'
 import { BrandMark } from '@/components/brand'
@@ -30,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard, permission: null },
   { to: '/libraries', labelKey: 'nav.libraries', icon: Building2, permission: 'libraries.viewAny' },
   { to: '/books', labelKey: 'nav.books', icon: BookOpen, permission: 'books.viewAny' },
+  { to: '/revision', labelKey: 'nav.revision', icon: ScanBarcode, permission: 'book_copies.viewAny' },
   { to: '/borrows/library', labelKey: 'nav.libraryBorrows', icon: BookCheck, permission: 'borrows.viewAny' },
 ]
 

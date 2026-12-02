@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArchiveX, ArrowLeft, BookCheck, FileDown, History, Pencil, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react'
+import { ArchiveX, ArrowLeft, BookCheck, FileDown, History, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { Badge } from '@/components/ui/badge'
@@ -94,18 +94,8 @@ export function BookCopyDetailPage() {
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['book-copy', copyId] })
+    void queryClient.invalidateQueries({ queryKey: ['book-copy-history', copyId] })
     void queryClient.invalidateQueries({ queryKey: ['book-copies'] })
-  }
-
-  const cancelWriteOff = async () => {
-    if (!copy) return
-    try {
-      await api.post(apiPaths.bookCopyWriteOffCancel(copy.id))
-      refresh()
-      toast.success(t('books.copies.writeOffCancelled'))
-    } catch (error) {
-      if (error instanceof ApiError) toast.error(error.messageText ?? t('errors.unexpected'))
-    }
   }
 
   const confirmDelete = async () => {
@@ -184,16 +174,16 @@ export function BookCopyDetailPage() {
               {t('books.copies.recErrorAction')}
             </Button>
           ) : null}
-          {canWriteOff && copy.status !== 'written_off' ? (
+          {canWriteOff && copy.status !== 'written_off' && !copy.borrowed && !copy.reserved ? (
             <Button variant="outline" onClick={() => setWriteOffOpen(true)}>
               <ArchiveX />
               {t('books.copies.writeOffAction')}
             </Button>
           ) : null}
           {canWriteOff && copy.status === 'written_off' ? (
-            <Button variant="outline" onClick={() => void cancelWriteOff()}>
-              <RotateCcw />
-              {t('books.copies.cancelWriteOff')}
+            <Button variant="outline" onClick={() => setWriteOffOpen(true)}>
+              <Pencil />
+              {t('books.copies.changeWriteOff')}
             </Button>
           ) : null}
           {canDelete && !copy.borrowed ? (
