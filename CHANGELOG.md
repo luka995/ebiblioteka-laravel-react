@@ -1,5 +1,11 @@
 # Changelog
 
+## [03.12.2026] Odeljenja: ikona kartice u dark temi
+
+### Fixed
+
+- `GraduationCap` ikona na karticama odeljenja više nije na plavoj podlozi u dark temi; podloga je neutralna (`brand/10`), a ikona svetla. Light tema zadržava plavu podlogu.
+
 ## [02.12.2026] Revizija i pozajmice: skeniranje barkoda kamerom
 
 ### Added
