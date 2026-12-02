@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\ReservationStatus;
 use App\Models\Book;
 use App\Models\BookCopy;
-use App\Models\BookHistory;
 use App\Models\Borrow;
 use App\Models\Library;
 use App\Models\LibrarySettings;
@@ -89,7 +89,7 @@ class ReservationService
 
             $copy->update(['reserved' => true]);
 
-            $this->history->recordReservation($reservation, BookHistory::ACTION_RESERVATION, $user);
+            $this->history->recordReservation($reservation, BookHistoryActionEnum::Reservation, $user);
 
             return $reservation;
         });
@@ -136,7 +136,7 @@ class ReservationService
 
             $this->history->recordReservation(
                 $locked,
-                BookHistory::ACTION_RESERVATION_FULFILLED,
+                BookHistoryActionEnum::ReservationFulfilled,
                 $actor,
                 [
                     'borrow_id' => $borrow?->id,
@@ -176,7 +176,7 @@ class ReservationService
                 $copy->update(['reserved' => false]);
             }
 
-            $this->history->recordReservation($reservation, BookHistory::ACTION_RESERVATION_CANCEL, $actor);
+            $this->history->recordReservation($reservation, BookHistoryActionEnum::ReservationCancel, $actor);
 
             return $reservation;
         });
@@ -228,7 +228,7 @@ class ReservationService
                     foreach ($reservations as $reservation) {
                         $this->history->recordReservation(
                             $reservation,
-                            BookHistory::ACTION_RESERVATION_EXPIRED,
+                            BookHistoryActionEnum::ReservationExpired,
                             null,
                             ['status' => ReservationStatus::Expired->value, 'reason' => 'expired'],
                         );

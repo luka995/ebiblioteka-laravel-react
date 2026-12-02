@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\BookHistoryActionEnum;
 use App\Models\BookHistory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,7 @@ class BookHistoryResource extends JsonResource
             'actor_id' => $this->actor_id,
             'actor_name' => $this->whenLoaded('actor', fn () => $this->actor?->displayName()),
             'action' => $this->action,
+            'action_label' => BookHistoryActionEnum::tryFrom($this->action)?->getLabel() ?? $this->action,
             'action_date' => $this->action_date?->toIso8601String(),
             'action_date_formatted' => $this->action_date?->format('d.m.Y. H:i'),
             'meta' => $this->meta,

@@ -8,6 +8,7 @@ export interface ResourceCan {
   restore?: boolean
   forceDelete?: boolean
   writeOff?: boolean
+  confirm?: boolean
   manageMemberships?: boolean
   removeMemberships?: boolean
   returnBook?: boolean
@@ -245,6 +246,15 @@ export interface BookCopyWriteOff {
   updated_at: string
 }
 
+export interface BookCopyConfirmation {
+  id: number
+  book_copy_id: number
+  confirmed_on: string
+  confirmed_on_formatted: string
+  created_by?: string | null
+  created_at: string
+}
+
 export interface BookCopy {
   id: number
   library_id: number
@@ -278,6 +288,7 @@ export interface BookCopy {
   rec_error_notice: string | null
   status: BookCopyStatus
   active_write_off: BookCopyWriteOff | null
+  last_confirmation?: BookCopyConfirmation | null
   active_reservation?: BorrowReservationSummary | null
   active_borrow?: Borrow | null
   deleted_at: string | null

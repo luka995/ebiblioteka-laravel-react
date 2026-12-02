@@ -47,6 +47,11 @@ class BookCopyPolicy
         return $this->inScope($actor, $copy);
     }
 
+    public function confirm(User $actor, BookCopy $copy): bool
+    {
+        return $this->inScope($actor, $copy);
+    }
+
     public function syncInventory(User $actor): bool
     {
         return $actor->isStaff();

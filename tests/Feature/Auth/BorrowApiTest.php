@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\LibraryRole;
 use App\Enums\ReservationStatus;
 use App\Models\Book;
@@ -72,7 +73,7 @@ test('staff issues an available copy by barcode without a reservation', function
         ->and($borrow->reservation_id)->toBeNull()
         ->and($copy->fresh()->borrowed)->toBeTrue()
         ->and($borrow->valid_till->isSameDay(now()->addDays(21)))->toBeTrue()
-        ->and(BookHistory::query()->where('action', BookHistory::ACTION_BORROW)->exists())->toBeTrue();
+        ->and(BookHistory::query()->where('action', BookHistoryActionEnum::Borrow->value)->exists())->toBeTrue();
 });
 
 test('staff can issue by scanning the user barcode', function () {
@@ -211,7 +212,7 @@ test('issuing the reserved copy fulfils the reservation', function () {
     expect($reservation->fresh()->status)->toBe(ReservationStatus::Fulfilled)
         ->and($copy->fresh()->borrowed)->toBeTrue()
         ->and($copy->fresh()->reserved)->toBeFalse()
-        ->and(BookHistory::query()->where('action', BookHistory::ACTION_RESERVATION_FULFILLED)->exists())->toBeTrue();
+        ->and(BookHistory::query()->where('action', BookHistoryActionEnum::ReservationFulfilled->value)->exists())->toBeTrue();
 });
 
 test('issuing a different copy requires confirmation when the user has a reservation for another copy', function () {
@@ -305,7 +306,7 @@ test('returning a loan releases the copy and calculates overdue amount', functio
 
     expect($borrow->fresh()->returned)->toBeTrue()
         ->and($copy->fresh()->borrowed)->toBeFalse()
-        ->and(BookHistory::query()->where('action', BookHistory::ACTION_RETURN)->exists())->toBeTrue();
+        ->and(BookHistory::query()->where('action', BookHistoryActionEnum::Return->value)->exists())->toBeTrue();
 });
 
 test('a loan cannot be returned twice', function () {

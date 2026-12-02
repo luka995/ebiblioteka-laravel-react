@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\LibraryRole;
 use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\BookCopyWriteOff;
+use App\Models\BookHistory;
 use App\Models\Library;
 use App\Models\User;
 use App\Services\BookCopyAvailabilityService;
@@ -198,6 +200,9 @@ test('write-off and cancel change the copy status and preserve history', functio
         ->assertJsonPath('data.active_write_off.occurred_at', '01.03.2026.');
 
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->count())->toBe(1);
+    expect(BookHistory::where('book_copy_id', $copy->id)
+        ->where('action', BookHistoryActionEnum::WriteOffCreated->value)
+        ->exists())->toBeTrue();
 
     $this->actingAs($admin)->postJson("/api/v1/book-copies/{$copy->id}/write-off/cancel", [], bookCopyHeaders())
         ->assertOk()
@@ -205,6 +210,9 @@ test('write-off and cancel change the copy status and preserve history', functio
 
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->whereNull('cancelled_at')->count())->toBe(0);
     expect(BookCopyWriteOff::where('book_copy_id', $copy->id)->count())->toBe(1);
+    expect(BookHistory::where('book_copy_id', $copy->id)
+        ->where('action', BookHistoryActionEnum::WriteOffCancelled->value)
+        ->exists())->toBeTrue();
 });
 
 test('write-off requires at least one reason', function () {

@@ -52,6 +52,9 @@ class BookCopyResource extends JsonResource
             'rec_error_notice' => $this->rec_error_notice,
             'status' => $this->status(),
             'active_write_off' => $this->whenLoaded('activeWriteOff', fn () => new BookCopyWriteOffResource($this->activeWriteOff)),
+            'last_confirmation' => $this->whenLoaded('lastConfirmation', fn () => $this->lastConfirmation === null
+                ? null
+                : new BookCopyConfirmationResource($this->lastConfirmation)),
             'active_reservation' => $this->whenLoaded('activeReservation', fn () => $this->activeReservation === null
                 ? null
                 : (new ReservationResource($this->activeReservation))->resolve($request)),
@@ -61,7 +64,7 @@ class BookCopyResource extends JsonResource
             'deleted_at' => $this->deleted_at?->format('d.m.Y. H:i'),
             'created_at' => $this->created_at?->format('d.m.Y. H:i'),
             'updated_at' => $this->updated_at?->format('d.m.Y. H:i'),
-            'can' => $this->abilities($request->user(), ['view', 'update', 'delete', 'restore', 'forceDelete', 'writeOff']),
+            'can' => $this->abilities($request->user(), ['view', 'update', 'delete', 'restore', 'forceDelete', 'writeOff', 'confirm']),
         ];
     }
 

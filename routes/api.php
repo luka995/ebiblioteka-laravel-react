@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthorsController;
 use App\Http\Controllers\BarcodePrintJobsController;
 use App\Http\Controllers\BookCopiesController;
+use App\Http\Controllers\BookCopyConfirmationsController;
 use App\Http\Controllers\BookHistoryController;
 use App\Http\Controllers\BookImportsController;
 use App\Http\Controllers\BooksController;
@@ -250,14 +251,21 @@ Route::prefix('v1')->middleware('auth')->group(function (): void {
     Route::controller(BookCopiesController::class)->prefix('book-copies')->group(function (): void {
         Route::post('/bulk/print', 'bulkPrint')->middleware('can:viewAny,App\Models\BookCopy');
         Route::post('/inventory-sequence/sync', 'syncInventorySequence')->middleware('can:syncInventory,App\Models\BookCopy');
+        Route::get('/lookup', 'lookup')->middleware('can:viewAny,App\Models\BookCopy');
         Route::get('/archive', 'archive')->middleware('can:viewAny,App\Models\BookCopy');
         Route::get('/{bookCopy}/history', [BookHistoryController::class, 'forCopy'])->middleware('can:view,bookCopy');
         Route::post('/{bookCopy}/restore', 'restore')->middleware('can:restore,bookCopy')->withTrashed();
         Route::delete('/{bookCopy}/force', 'forceDestroy')->middleware('can:forceDelete,bookCopy')->withTrashed();
         Route::post('/{bookCopy}/write-off', 'writeOff')->middleware('can:writeOff,bookCopy');
+        Route::patch('/{bookCopy}/write-off', 'updateWriteOff')->middleware('can:writeOff,bookCopy');
         Route::post('/{bookCopy}/write-off/cancel', 'cancelWriteOff')->middleware('can:writeOff,bookCopy');
         Route::put('/{bookCopy}/rec-error', 'recError')->middleware('can:update,bookCopy');
         Route::put('/{bookCopy}', 'update')->middleware('can:update,bookCopy');
+    });
+    Route::controller(BookCopyConfirmationsController::class)->prefix('book-copies/{bookCopy}/confirmations')->group(function (): void {
+        Route::get('/', 'index')->middleware('can:view,bookCopy');
+        Route::post('/', 'store')->middleware('can:confirm,bookCopy');
+        Route::delete('/{confirmation}', 'destroy')->middleware('can:confirm,bookCopy');
     });
     Route::apiResource('book-copies', BookCopiesController::class)
         ->only(['index', 'show', 'destroy'])

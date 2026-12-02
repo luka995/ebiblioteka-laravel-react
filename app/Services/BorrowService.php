@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\ReservationStatus;
 use App\Exceptions\ReservationExchangeRequiredException;
 use App\Models\BookCopy;
-use App\Models\BookHistory;
 use App\Models\Borrow;
 use App\Models\Library;
 use App\Models\LibrarySettings;
@@ -131,7 +131,7 @@ class BorrowService
                 'reserved' => false,
             ]);
 
-            $this->history->recordBorrow($borrow, BookHistory::ACTION_BORROW, $actor);
+            $this->history->recordBorrow($borrow, BookHistoryActionEnum::Borrow, $actor);
 
             return $borrow->load($this->relations());
         });
@@ -221,7 +221,7 @@ class BorrowService
 
             $this->history->recordBorrow(
                 $locked,
-                BookHistory::ACTION_RETURN,
+                BookHistoryActionEnum::Return,
                 $actor,
                 [
                     'overdue_days' => $overdueDays,

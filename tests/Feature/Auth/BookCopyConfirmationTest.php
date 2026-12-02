@@ -1,10 +1,10 @@
 <?php
 
+use App\Enums\BookHistoryActionEnum;
 use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\BookCopyConfirmation;
 use App\Models\BookCopyWriteOff;
-use App\Models\BookHistory;
 use App\Models\Library;
 use App\Models\User;
 use App\Services\BookCopyWriteOffService;
@@ -67,8 +67,14 @@ test('the write-off service records the legacy reason flag', function () {
         ->and($writeOff->unusable)->toBeFalse();
 });
 
-test('book history exposes actions for confirmations and reason changes', function () {
-    expect(BookHistory::ACTION_COPY_CONFIRMED)->toBe('copy_confirmed')
-        ->and(BookHistory::ACTION_COPY_CONFIRMATION_DELETED)->toBe('copy_confirmation_deleted')
-        ->and(BookHistory::ACTION_WRITE_OFF_REASONS_CHANGED)->toBe('write_off_reasons_changed');
+test('book history actions expose stable values', function () {
+    expect(BookHistoryActionEnum::CopyConfirmed->value)->toBe('copy_confirmed')
+        ->and(BookHistoryActionEnum::CopyConfirmationDeleted->value)->toBe('copy_confirmation_deleted')
+        ->and(BookHistoryActionEnum::WriteOffReasonsChanged->value)->toBe('write_off_reasons_changed');
+});
+
+test('book history actions expose labels for the enum to array helpers', function () {
+    expect(BookHistoryActionEnum::toArrayWithValue())
+        ->toHaveKey('copy_confirmed')
+        ->and(BookHistoryActionEnum::CopyConfirmed->getLabel())->not->toBeEmpty();
 });

@@ -1,5 +1,27 @@
 # Changelog
 
+## [02.12.2026] Revizija: API potvrda, lookup i izmena otpisa
+
+### Added
+
+- `BookCopyConfirmationService` za potvrdu ispravnosti, soft brisanje potvrde i listu potvrda po kopiji, uz zabranu potvrde otpisane i `rec_error` kopije.
+- `BookCopyLookupService` i `GET /api/v1/book-copies/lookup?barcode=...` za pronalaženje kopije u aktivnoj biblioteci, sa normalizacijom EAN-13 i fallback-om na inventarni broj.
+- API rute `POST/GET/DELETE /api/v1/book-copies/{id}/confirmations`, `BookCopyConfirmationResource` i `BookCopyPolicy::confirm`.
+- `PATCH /api/v1/book-copies/{id}/write-off` za izmenu `out_of_date` i `unusable` flagova na aktivnom otpisu.
+- `BookHistoryActionEnum` sa `EnumToArray` i prevodima za sve audit akcije; `BookHistoryResource` vraća i `action_label`, dok nepoznate legacy akcije ostaju čitljive kao sirovi string.
+- History akcije `write_off_created`, `write_off_cancelled`, `copy_confirmed` i `copy_confirmation_deleted`; svaka revizijska akcija beleži aktora i meta podatke.
+
+### Changed
+
+- `BookCopyResource` vraća `last_confirmation` kada je relacija učitana i `can.confirm` u mapi dozvola.
+- Lookup odgovor vraća `confirmed_today`, `can_confirm`, `can_write_off` i `can_update_write_off` za potrebe revizijskog ekrana.
+- Klasičan otpis na detalju kopije i detalju knjige ostaje dostupan i koristi isti modal sa dva razloga, datumom i napomenom.
+
+### Tests
+
+- `BookCopyConfirmationApiTest` pokriva potvrde, soft delete, lookup, normalizaciju barkoda, scope biblioteke, permisije i `PATCH` otpisa.
+- Puna PHP suite: 743 testa / 3180 assertion; frontend build prolazi.
+
 ## [02.12.2026] Revizija: potvrde ispravnosti i otpis sa dva razloga
 
 ### Added

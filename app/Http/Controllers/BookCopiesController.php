@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\DTOs\Queries\BookCopyListQueryDTO;
 use App\DTOs\Queries\SortingDTO;
 use App\Enums\BarcodePrintFormat;
+use App\Http\Requests\LookupBookCopyRequest;
 use App\Http\Requests\PrintBookCopiesRequest;
 use App\Http\Requests\RecErrorBookCopyRequest;
 use App\Http\Requests\StoreBookCopiesRequest;
 use App\Http\Requests\UpdateBookCopyRequest;
+use App\Http\Requests\UpdateBookCopyWriteOffRequest;
 use App\Http\Requests\WriteOffBookCopyRequest;
 use App\Http\Resources\BookCopyResource;
 use App\Models\Book;
@@ -17,6 +19,7 @@ use App\Models\Library;
 use App\Services\ActiveLibraryService;
 use App\Services\AuthorizationService;
 use App\Services\BarcodePdfService;
+use App\Services\BookCopyLookupService;
 use App\Services\BookCopyService;
 use App\Services\BookCopyWriteOffService;
 use App\Services\InventoryNumberService;
@@ -80,12 +83,50 @@ class BookCopiesController extends Controller
         return new BookCopyResource($bookCopy->load([
             'book.authors',
             'activeWriteOff',
+            'lastConfirmation.createdBy',
             'library.settings',
             'activeReservation.user',
             'activeBorrow.user',
             'activeBorrow.library.settings',
             'activeBorrow.book.authors',
         ]));
+    }
+
+    public function lookup(
+        LookupBookCopyRequest $request,
+        ActiveLibraryService $activeLibrary,
+        BookCopyLookupService $lookup,
+    ): JsonResponse {
+        $actor = $request->user();
+        $library = $activeLibrary->requireActiveLibrary($actor);
+        $copy = $lookup->find($library, $request->validated('barcode'));
+
+        if (! $copy instanceof BookCopy) {
+            return response()->json([
+                'message' => __('validation.custom.book_copy_not_found'),
+            ], 404);
+        }
+
+        $canConfirm = $actor->can('confirm', $copy)
+            && ! $copy->isWrittenOff()
+            && ! $copy->rec_error;
+
+        $canWriteOff = $actor->can('writeOff', $copy)
+            && ! $copy->borrowed
+            && ! $copy->reserved
+            && ! $copy->isWrittenOff();
+
+        return response()->json([
+            'data' => array_merge(
+                (new BookCopyResource($copy))->resolve($request),
+                [
+                    'confirmed_today' => $lookup->confirmedToday($copy),
+                    'can_confirm' => $canConfirm,
+                    'can_write_off' => $canWriteOff,
+                    'can_update_write_off' => $actor->can('writeOff', $copy) && $copy->isWrittenOff(),
+                ],
+            ),
+        ]);
     }
 
     public function update(UpdateBookCopyRequest $request, BookCopy $bookCopy, BookCopyService $copies): BookCopyResource
@@ -200,6 +241,20 @@ class BookCopiesController extends Controller
         );
 
         return new BookCopyResource($bookCopy->load('book', 'activeWriteOff'));
+    }
+
+    public function updateWriteOff(
+        UpdateBookCopyWriteOffRequest $request,
+        BookCopy $bookCopy,
+        BookCopyWriteOffService $writeOffs,
+    ): BookCopyResource {
+        $writeOffs->updateReasons(
+            $bookCopy,
+            $request->validated(),
+            $request->user(),
+        );
+
+        return new BookCopyResource($bookCopy->load('book', 'activeWriteOff', 'lastConfirmation.createdBy'));
     }
 
     public function cancelWriteOff(Request $request, BookCopy $bookCopy, BookCopyWriteOffService $writeOffs): BookCopyResource

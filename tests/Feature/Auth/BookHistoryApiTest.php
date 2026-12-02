@@ -1,9 +1,9 @@
 <?php
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\LibraryRole;
 use App\Models\Book;
 use App\Models\BookCopy;
-use App\Models\BookHistory;
 use App\Models\Library;
 use App\Models\User;
 use App\Services\ReservationService;
@@ -43,8 +43,8 @@ test('staff can see reservation audit history on a copy', function () {
         ->getJson("/api/v1/book-copies/{$copy->id}/history")
         ->assertOk()
         ->assertJsonCount(2, 'data')
-        ->assertJsonFragment(['action' => BookHistory::ACTION_RESERVATION_CANCEL])
-        ->assertJsonFragment(['action' => BookHistory::ACTION_RESERVATION]);
+        ->assertJsonFragment(['action' => BookHistoryActionEnum::ReservationCancel->value])
+        ->assertJsonFragment(['action' => BookHistoryActionEnum::Reservation->value]);
 });
 
 test('regular users cannot access a copy audit history', function () {

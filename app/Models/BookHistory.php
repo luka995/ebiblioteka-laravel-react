@@ -21,24 +21,6 @@ class BookHistory extends Model
 {
     protected $table = 'book_history';
 
-    public const ACTION_BORROW = 'borrow';
-
-    public const ACTION_RETURN = 'return';
-
-    public const ACTION_RESERVATION = 'reservation';
-
-    public const ACTION_RESERVATION_CANCEL = 'reservation_cancel';
-
-    public const ACTION_RESERVATION_EXPIRED = 'reservation_expired';
-
-    public const ACTION_RESERVATION_FULFILLED = 'reservation_fulfilled';
-
-    public const ACTION_COPY_CONFIRMED = 'copy_confirmed';
-
-    public const ACTION_COPY_CONFIRMATION_DELETED = 'copy_confirmation_deleted';
-
-    public const ACTION_WRITE_OFF_REASONS_CHANGED = 'write_off_reasons_changed';
-
     public $timestamps = false;
 
     protected function casts(): array

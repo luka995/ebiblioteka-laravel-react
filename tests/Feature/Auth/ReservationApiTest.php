@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\BookHistoryActionEnum;
 use App\Enums\LibraryRole;
 use App\Enums\ReservationStatus;
 use App\Models\Book;
@@ -53,7 +54,7 @@ test('a member reserves the first available copy', function () {
         ->and($reservation->valid_till->diffInHours(now()))->toBeLessThanOrEqual(24)
         ->and($reservation->valid_till->isFuture())->toBeTrue();
 
-    expect(BookHistory::query()->where('book_copy_id', $copy->id)->where('action', BookHistory::ACTION_RESERVATION)->exists())->toBeTrue();
+    expect(BookHistory::query()->where('book_copy_id', $copy->id)->where('action', BookHistoryActionEnum::Reservation->value)->exists())->toBeTrue();
 
     $this->actingAs($user)
         ->getJson('/api/v1/reservations')
@@ -189,7 +190,7 @@ test('the expire command marks overdue reservations and releases copies', functi
 
     expect($expired->fresh()->status)->toBe(ReservationStatus::Expired)
         ->and($copy->fresh()->reserved)->toBeFalse()
-        ->and(BookHistory::query()->where('book_copy_id', $copy->id)->where('action', BookHistory::ACTION_RESERVATION_EXPIRED)->exists())->toBeTrue()
+        ->and(BookHistory::query()->where('book_copy_id', $copy->id)->where('action', BookHistoryActionEnum::ReservationExpired->value)->exists())->toBeTrue()
         ->and($active->fresh()->status)->toBe(ReservationStatus::Active)
         ->and($activeCopy->fresh()->reserved)->toBeTrue();
 });
