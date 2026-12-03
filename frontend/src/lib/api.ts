@@ -312,6 +312,7 @@ export const apiPaths = {
   reservationIssue: (id: number) => `/api/v1/reservations/${id}/issue`,
   borrows: '/api/v1/borrows',
   libraryBorrows: '/api/v1/borrows/library',
+  borrowFilterOptions: '/api/v1/borrows/filter-options',
   borrowLookup: (params: { user?: string; barcode?: string }) => {
     const search = new URLSearchParams()
 

@@ -1,5 +1,24 @@
 # Changelog
 
+## [03.12.2026] Pozajmice: pretraga po odeljenjima i tagovima
+
+### Added
+
+- `GET /api/v1/borrows/filter-options` vraća aktivna odeljenja aktivne školske godine i tagove aktivne biblioteke za filtere na stranici pozajmica.
+- Lista pozajmica prima `class_id` i `tag_ids[]`; pozajmice se filtriraju po trenutnom odeljenju korisnika i njegovim tagovima unutar aktivne biblioteke.
+- Stranica pozajmica dobija izbor odeljenja i više tagova u istoj traci sa pretragom, datumima i statusom; filteri se primenjuju odmah, a tagovi imaju brojač i opciju čišćenja.
+- Namenski `IndexBorrowRequest` sa validacijom statusa, datuma, odeljenja i tagova; `BorrowListQueryDTO` proširen tipiziranim filterima.
+
+### Fixed
+
+- Pretraga pozajmica po korisniku, knjizi i bar-kodu više ne pada sa `Undefined variable $barcode`; bar-kod se sada pravilno prosleđuje u pretragu korisnika.
+- Ispravljeno je OR grupisanje unutar `whereHas` uslova: pretraga za „Marko“ više ne vraća pozajmice Luke i drugih korisnika jer se uslov korisnika/knjige sada vezuje za konkretnu pozajmicu umesto da propusti sve zapise ako bilo koji korisnik ili knjiga odgovara pojmu.
+
+### Tests
+
+- `BorrowApiTest` pokriva filter po odeljenju, filter po jednom i više tagova, izolaciju tagova druge biblioteke, nevalidne filtere, opseg opcija filtera po aktivnoj biblioteci, školskoj godini i osoblju, kao i pretragu po korisniku i knjizi u latinici i ćirilici sa proverom da se ne vraćaju nepovezani zapisi.
+- Puna PHP suite: 768 testova / 3298 assertiona; frontend build prolazi.
+
 ## [03.12.2026] Odeljenja: ikona kartice u dark temi
 
 ### Fixed

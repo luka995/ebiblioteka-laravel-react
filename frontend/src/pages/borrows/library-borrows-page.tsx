@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -16,6 +16,11 @@ import { PaginationBar } from '@/components/pagination-bar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { IssueLoanModal } from '@/components/borrows/issue-loan-modal'
+import {
+  BorrowFilterControls,
+  EMPTY_BORROW_FILTERS,
+  type BorrowFilters,
+} from '@/components/borrows/borrow-filter-controls'
 import { ReturnLoanDialog } from '@/components/borrows/return-loan-dialog'
 import { useAuth } from '@/hooks/useAuth'
 import { useTableSort } from '@/hooks/useTableSort'
@@ -45,10 +50,16 @@ export function LibraryBorrowsPage() {
   const [search, setSearch] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [filters, setFilters] = useState<BorrowFilters>(EMPTY_BORROW_FILTERS)
   const [page, setPage] = useState(1)
   const [issueOpen, setIssueOpen] = useState(false)
   const [returnTarget, setReturnTarget] = useState<Borrow | null>(null)
   const libraryId = activeLibrary?.id ?? null
+
+  useEffect(() => {
+    setFilters(EMPTY_BORROW_FILTERS)
+    setPage(1)
+  }, [libraryId])
 
   const statusParam = searchParams.get('status')
   const status: BorrowStatusFilter = isBorrowStatusFilter(statusParam) ? statusParam : 'active'
@@ -76,7 +87,7 @@ export function LibraryBorrowsPage() {
   }
 
   const borrowsQuery = useQuery({
-    queryKey: ['library-borrows', { libraryId, status, search, dateFrom, dateTo, page, sort, direction }],
+    queryKey: ['library-borrows', { libraryId, status, search, dateFrom, dateTo, filters, page, sort, direction }],
     enabled: libraryId !== null,
     queryFn: async () => {
       const params = new URLSearchParams({
@@ -90,6 +101,8 @@ export function LibraryBorrowsPage() {
       if (search.trim() !== '') params.set('search', search.trim())
       if (dateFrom) params.set('date_from', dateFrom)
       if (dateTo) params.set('date_to', dateTo)
+      if (filters.class_id) params.set('class_id', filters.class_id)
+      filters.tag_ids.forEach((tagId) => params.append('tag_ids[]', String(tagId)))
 
       return api.get<PaginatedResponse<Borrow>>(`${apiPaths.libraryBorrows}?${params.toString()}`)
     },
@@ -147,7 +160,7 @@ export function LibraryBorrowsPage() {
       </div>
 
       <Card>
-        <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader className="gap-4">
           <CardTitle className="font-brand-heading text-base">
             {t('borrows.count', { count: meta?.total ?? 0 })}
           </CardTitle>
@@ -165,6 +178,15 @@ export function LibraryBorrowsPage() {
                 className="pl-9 sm:w-64"
               />
             </div>
+
+            <BorrowFilterControls
+              libraryId={activeLibrary.id}
+              filters={filters}
+              onChange={(next) => {
+                setFilters(next)
+                setPage(1)
+              }}
+            />
 
             <DateInput
               value={dateFrom}

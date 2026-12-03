@@ -7,10 +7,15 @@ use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\BookHistory;
 use App\Models\Borrow;
+use App\Models\ClassEnrollment;
 use App\Models\Library;
 use App\Models\Reservation;
+use App\Models\SchoolClass;
+use App\Models\SchoolYear;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\BookCopyWriteOffService;
+use App\Services\GlobalSettings;
 use App\Support\BarCode;
 
 function borrowLibrary(): Library
@@ -380,6 +385,244 @@ test('library loans are scoped to the active library and can be filtered', funct
         ->getJson('/api/v1/borrows/library?status=history')
         ->assertOk()
         ->assertJsonCount(0, 'data');
+});
+
+test('library loans can be filtered by class', function () {
+    $library = borrowLibrary();
+    $staff = borrowStaff($library);
+    $member = borrowMember($library);
+    $otherMember = borrowMember($library);
+    $book = borrowBook($library);
+    $year = SchoolYear::factory()->create();
+    $class = SchoolClass::factory()
+        ->for($library)
+        ->for($year, 'schoolYear')
+        ->create();
+
+    ClassEnrollment::factory()->create([
+        'user_id' => $member->id,
+        'class_id' => $class->id,
+    ]);
+
+    $matching = Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $member->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $otherMember->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?class_id='.$class->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $matching->id);
+});
+
+test('library loans can be filtered by tags', function () {
+    $library = borrowLibrary();
+    $staff = borrowStaff($library);
+    $member = borrowMember($library);
+    $otherMember = borrowMember($library);
+    $book = borrowBook($library);
+    $firstTag = Tag::factory()->for($library)->create();
+    $secondTag = Tag::factory()->for($library)->create();
+
+    $member->tags()->attach($firstTag->id);
+    $otherMember->tags()->attach($secondTag->id);
+
+    $firstBorrow = Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $member->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $otherMember->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?tag_ids[]='.$firstTag->id)
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $firstBorrow->id);
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?tag_ids[]='.$firstTag->id.'&tag_ids[]='.$secondTag->id)
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+});
+
+test('library loans cannot be filtered with tags from another library', function () {
+    $library = borrowLibrary();
+    $otherLibrary = borrowLibrary();
+    $staff = borrowStaff($library);
+    $member = borrowMember($library);
+    $book = borrowBook($library);
+    $foreignTag = Tag::factory()->for($otherLibrary)->create();
+
+    $member->tags()->attach($foreignTag->id);
+
+    Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $member->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?tag_ids[]='.$foreignTag->id)
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+});
+
+test('library loans can be searched by user and book in both scripts', function () {
+    $library = borrowLibrary();
+    $staff = borrowStaff($library);
+    $member = User::factory()->create([
+        'first_name' => 'Marko',
+        'last_name' => 'Marković',
+        'name' => 'Marko Marković',
+    ]);
+    $member->libraries()->attach($library->id, ['role' => LibraryRole::User->value]);
+
+    $otherMember = User::factory()->create([
+        'first_name' => 'Luka',
+        'last_name' => 'Lukić',
+        'name' => 'Luka Lukić',
+    ]);
+    $otherMember->libraries()->attach($library->id, ['role' => LibraryRole::User->value]);
+
+    $book = Book::factory()->for($library)->create(['name' => 'Na Drini ćuprija']);
+    $borrow = Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $member->id,
+        'book_id' => $book->id,
+        'book_copy_id' => borrowCopy($book)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    $otherBook = Book::factory()->for($library)->create(['name' => 'Jezero']);
+    $otherBorrow = Borrow::create([
+        'library_id' => $library->id,
+        'user_id' => $otherMember->id,
+        'book_id' => $otherBook->id,
+        'book_copy_id' => borrowCopy($otherBook)->id,
+        'from_date' => now(),
+        'valid_till' => now()->addDays(10),
+        'returned' => false,
+    ]);
+
+    foreach (['Marko', 'Marković', 'Марко', 'Drini', 'Дрини'] as $term) {
+        $this->actingAs($staff)
+            ->withSession(['active_library_id' => $library->id])
+            ->getJson('/api/v1/borrows/library?search='.urlencode($term))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $borrow->id);
+    }
+
+    foreach (['Luka', 'Lukić', 'Лука', 'Jezero', 'Језеро'] as $term) {
+        $this->actingAs($staff)
+            ->withSession(['active_library_id' => $library->id])
+            ->getJson('/api/v1/borrows/library?search='.urlencode($term))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $otherBorrow->id);
+    }
+});
+
+test('library loans reject invalid class and tag filters', function () {
+    $library = borrowLibrary();
+    $staff = borrowStaff($library);
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?class_id=999999')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('class_id');
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/library?tag_ids[]=999999')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('tag_ids.0');
+});
+
+test('borrow filter options are scoped to the active library, school year and staff', function () {
+    $library = borrowLibrary();
+    $otherLibrary = borrowLibrary();
+    $staff = borrowStaff($library);
+    $member = borrowMember($library);
+    $year = SchoolYear::factory()->create();
+    $otherYear = SchoolYear::factory()->create();
+
+    app(GlobalSettings::class)->set(GlobalSettings::ACTIVE_SCHOOL_YEAR_ID, $year->id);
+
+    $activeClass = SchoolClass::factory()
+        ->for($library)
+        ->for($year, 'schoolYear')
+        ->create(['name' => '1-1']);
+    SchoolClass::factory()
+        ->for($library)
+        ->for($otherYear, 'schoolYear')
+        ->create(['name' => '1-1']);
+    SchoolClass::factory()
+        ->for($library)
+        ->for($year, 'schoolYear')
+        ->create(['name' => '1-2', 'is_active' => false]);
+    SchoolClass::factory()
+        ->for($otherLibrary)
+        ->for($year, 'schoolYear')
+        ->create(['name' => '1-1']);
+
+    $tag = Tag::factory()->for($library)->create(['name' => 'Letnji čitalac']);
+    Tag::factory()->for($otherLibrary)->create();
+
+    $this->actingAs($staff)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/filter-options')
+        ->assertOk()
+        ->assertJsonCount(1, 'data.classes')
+        ->assertJsonPath('data.classes.0.id', $activeClass->id)
+        ->assertJsonCount(1, 'data.tags')
+        ->assertJsonPath('data.tags.0.id', $tag->id);
+
+    $this->actingAs($member)
+        ->withSession(['active_library_id' => $library->id])
+        ->getJson('/api/v1/borrows/filter-options')
+        ->assertForbidden();
 });
 
 test('my borrows endpoint returns only the authenticated user borrows', function () {

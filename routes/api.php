@@ -112,6 +112,7 @@ Route::prefix('v1')->middleware('auth')->group(function (): void {
 
     Route::controller(BorrowsController::class)->prefix('borrows')->group(function (): void {
         Route::get('/library', 'library')->middleware('can:viewAny,App\Models\Borrow');
+        Route::get('/filter-options', 'filterOptions')->middleware('can:viewAny,App\Models\Borrow');
         Route::get('/lookup', 'lookup')->middleware('can:create,App\Models\Borrow');
         Route::post('/{borrow}/return', 'returnBook')->middleware('can:returnBook,borrow');
     });

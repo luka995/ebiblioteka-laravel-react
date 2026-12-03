@@ -789,6 +789,18 @@ export interface Borrow {
   can?: ResourceCan
 }
 
+export interface BorrowFilterOptions {
+  classes: Array<{
+    id: number
+    name: string
+    grade_label: string | null
+  }>
+  tags: Array<{
+    id: number
+    name: string
+  }>
+}
+
 export interface BorrowUserSummary {
   id: number
   name: string

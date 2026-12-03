@@ -1159,6 +1159,13 @@
     "historyEmptyText": "There are no returned loans yet.",
     "userEmptyText": "This user currently has no active loans.",
     "selectLibrary": "Select an active library to view its loans.",
+    "filters": {
+      "class": "Class",
+      "classAll": "All classes",
+      "tags": "Tags",
+      "noTags": "There are no tags in this library.",
+      "clearTags": "Clear tags"
+    },
     "reservationsLink": "Reservations",
     "activeLibraryRequired": "Select an active library to issue a book.",
     "issued": "The book has been issued.",

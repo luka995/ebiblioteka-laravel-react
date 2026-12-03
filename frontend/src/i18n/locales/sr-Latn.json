@@ -1159,6 +1159,13 @@
     "historyEmptyText": "Još uvek nema vraćenih pozajmica.",
     "userEmptyText": "Korisnik trenutno nema aktivnih pozajmica.",
     "selectLibrary": "Izaberite aktivnu biblioteku da biste videli njene pozajmice.",
+    "filters": {
+      "class": "Odeljenje",
+      "classAll": "Sva odeljenja",
+      "tags": "Tagovi",
+      "noTags": "Nema tagova u biblioteci.",
+      "clearTags": "Očisti tagove"
+    },
     "reservationsLink": "Rezervacije",
     "activeLibraryRequired": "Izaberite aktivnu biblioteku da biste izdali knjigu.",
     "issued": "Knjiga je izdata.",

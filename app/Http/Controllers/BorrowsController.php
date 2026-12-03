@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\DTOs\Queries\BorrowListQueryDTO;
-use App\DTOs\Queries\SortingDTO;
 use App\Exceptions\ReservationExchangeRequiredException;
+use App\Http\Requests\IndexBorrowRequest;
 use App\Http\Requests\StoreBorrowRequest;
 use App\Http\Resources\BorrowResource;
 use App\Models\BookCopy;
@@ -12,12 +11,15 @@ use App\Models\Borrow;
 use App\Models\Library;
 use App\Models\LibrarySettings;
 use App\Models\Reservation;
+use App\Models\SchoolClass;
+use App\Models\Tag;
 use App\Models\User;
 use App\Queries\Concerns\AppliesTransliteratedSearch;
 use App\Services\ActiveLibraryService;
 use App\Services\AuthorizationService;
 use App\Services\BorrowService;
 use App\Services\Queries\BorrowQueryService;
+use App\Services\SchoolYearService;
 use App\Support\BarCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -34,9 +36,9 @@ class BorrowsController extends Controller
      *
      * @return AnonymousResourceCollection<int, BorrowResource>
      */
-    public function index(Request $request, BorrowQueryService $borrows): AnonymousResourceCollection
+    public function index(IndexBorrowRequest $request, BorrowQueryService $borrows): AnonymousResourceCollection
     {
-        $dto = $this->queryDto($request);
+        $dto = $request->toQueryDTO();
 
         return BorrowResource::collection(
             $borrows->forUser($dto, $request->user())
@@ -50,9 +52,9 @@ class BorrowsController extends Controller
      *
      * @return AnonymousResourceCollection<int, BorrowResource>
      */
-    public function forUser(Request $request, User $user, BorrowQueryService $borrows): AnonymousResourceCollection
+    public function forUser(IndexBorrowRequest $request, User $user, BorrowQueryService $borrows): AnonymousResourceCollection
     {
-        $dto = $this->queryDto($request);
+        $dto = $request->toQueryDTO();
 
         return BorrowResource::collection(
             $borrows->forUser($dto, $user)
@@ -67,7 +69,7 @@ class BorrowsController extends Controller
      * @return AnonymousResourceCollection<int, BorrowResource>
      */
     public function library(
-        Request $request,
+        IndexBorrowRequest $request,
         ActiveLibraryService $activeLibrary,
         AuthorizationService $auth,
         BorrowQueryService $borrows,
@@ -76,7 +78,7 @@ class BorrowsController extends Controller
         $library = $activeLibrary->requireActiveLibrary($actor);
         $this->ensureLibraryStaff($actor, $library);
 
-        $dto = $this->queryDto($request);
+        $dto = $request->toQueryDTO();
         $permissions = $auth->collectionPermissions($actor, Borrow::class);
 
         return BorrowResource::collection(
@@ -84,6 +86,52 @@ class BorrowsController extends Controller
                 ->paginate($dto->perPage)
                 ->withQueryString()
         )->additional(['permissions' => $permissions]);
+    }
+
+    /**
+     * Odeljenja i tagovi dostupni za filtriranje pozajmica aktivne biblioteke.
+     */
+    public function filterOptions(
+        Request $request,
+        ActiveLibraryService $activeLibrary,
+        SchoolYearService $schoolYears,
+    ): JsonResponse {
+        $actor = $request->user();
+        $library = $activeLibrary->requireActiveLibrary($actor);
+        $this->ensureLibraryStaff($actor, $library);
+
+        $activeYearId = $schoolYears->activeId();
+
+        $classes = SchoolClass::query()
+            ->where('library_id', $library->id)
+            ->where('is_active', true)
+            ->when($activeYearId !== null, fn (Builder $query) => $query->where('school_year_id', $activeYearId))
+            ->orderBy('grade')
+            ->orderBy('name')
+            ->get(['id', 'name', 'grade'])
+            ->map(fn (SchoolClass $class): array => [
+                'id' => $class->id,
+                'name' => $class->name,
+                'grade_label' => $class->grade?->getLabel(),
+            ])
+            ->values();
+
+        $tags = Tag::query()
+            ->where('library_id', $library->id)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (Tag $tag): array => [
+                'id' => $tag->id,
+                'name' => $tag->name,
+            ])
+            ->values();
+
+        return response()->json([
+            'data' => [
+                'classes' => $classes,
+                'tags' => $tags,
+            ],
+        ]);
     }
 
     /**
@@ -382,19 +430,6 @@ class BorrowsController extends Controller
     private function settings(Library $library): LibrarySettings
     {
         return $library->settings()->firstOrCreate([], LibrarySettings::defaults());
-    }
-
-    private function queryDto(Request $request): BorrowListQueryDTO
-    {
-        return new BorrowListQueryDTO(
-            new SortingDTO($request->query('sort'), $request->query('direction')),
-            $request->string('status')->toString() ?: null,
-            $request->string('search')->toString() ?: null,
-            $request->string('date_from')->toString() ?: null,
-            $request->string('date_to')->toString() ?: null,
-            $request->boolean('overdue'),
-            $request->integer('per_page', 25),
-        );
     }
 
     private function ensureLibraryStaff(User $actor, Library $library): void
