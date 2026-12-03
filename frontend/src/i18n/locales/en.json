@@ -1020,6 +1020,19 @@
       "selectWriteOffReason": "Select at least one reason.",
       "writeOffBorrowedHint": "The copy is on loan and cannot be written off until it is returned.",
       "writeOffReservedHint": "The copy is reserved and cannot be written off.",
+      "confirmTitle": "Confirm condition",
+      "confirmAction": "Confirm condition",
+      "confirmDate": "Confirmation date",
+      "confirmed": "Copy confirmed.",
+      "lastConfirmation": "Last confirmation",
+      "notConfirmed": "Not confirmed yet",
+      "confirmRecErrorHint": "Resolve the record error before confirming this copy.",
+      "previousConfirmations": "Previous confirmations",
+      "previousConfirmationsEmpty": "No previous confirmations.",
+      "removeConfirmation": "Remove confirmation",
+      "removeConfirmationTitle": "Remove confirmation?",
+      "removeConfirmationDescription": "The confirmation from {{date}} will be deleted from the copy history.",
+      "confirmationRemoved": "Condition confirmation removed.",
       "occurredAt": "Write-off date",
       "recErrorTitle": "Record error",
       "recErrorAction": "Record error",
@@ -1219,7 +1232,12 @@
       "reservation_expired": "Reservation expired",
       "reservation_fulfilled": "Reservation fulfilled",
       "borrow": "Loan",
-      "return": "Return"
+      "return": "Return",
+      "copy_confirmed": "Copy confirmed",
+      "copy_confirmation_deleted": "Confirmation deleted",
+      "write_off_created": "Write-off",
+      "write_off_cancelled": "Write-off cancelled",
+      "write_off_reasons_changed": "Write-off reasons changed"
     }
   },
   "libraryRequests": {

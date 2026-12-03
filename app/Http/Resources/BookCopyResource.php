@@ -64,7 +64,7 @@ class BookCopyResource extends JsonResource
             'deleted_at' => $this->deleted_at?->format('d.m.Y. H:i'),
             'created_at' => $this->created_at?->format('d.m.Y. H:i'),
             'updated_at' => $this->updated_at?->format('d.m.Y. H:i'),
-            'can' => $this->abilities($request->user(), ['view', 'update', 'delete', 'restore', 'forceDelete', 'writeOff', 'confirm']),
+            'can' => $this->abilities($request->user(), ['view', 'update', 'delete', 'restore', 'forceDelete', 'writeOff', 'confirm', 'deleteConfirmation']),
         ];
     }
 

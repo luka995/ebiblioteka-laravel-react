@@ -1,5 +1,23 @@
 # Changelog
 
+## [03.12.2026] Kopije: potvrda ispravnosti i istorija
+
+### Added
+
+- Stranica detalja fizičke jedinice dobija dugme „Potvrdi ispravnost“ sa izborom datuma potvrde; akcija koristi postojeći endpoint za potvrde i osvežava istoriju kopije.
+- Modal za potvrdu prikazuje listu prethodnih potvrda sa datumom i osobom koja ih je unela.
+- Administrator biblioteke i superadmin mogu da uklone prethodnu potvrdu iz modala, uz potvrdu akcije; brisanje se beleži u istoriji kopije.
+- Kartica stanja prikazuje poslednju potvrdu ispravnosti i osobu koja ju je unela.
+
+### Fixed
+
+- Istorija aktivnosti više ne prikazuje sirove ključeve akcija (`copy_confirmed`, `write_off_created` i sl.), već prevedene nazive.
+
+### Tests
+
+- `BookCopyConfirmationApiTest` proverava da detalj kopije vraća poslednju potvrdu i dozvolu za potvrđivanje, da istorija potvrda vraća samo aktivne potvrde, najnovije prve, kao i da potvrdu mogu da uklone samo administrator biblioteke i superadmin.
+- Frontend build prolazi.
+
 ## [03.12.2026] Pozajmice: pretraga po odeljenjima i tagovima
 
 ### Added

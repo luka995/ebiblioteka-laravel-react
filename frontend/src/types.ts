@@ -9,6 +9,7 @@ export interface ResourceCan {
   forceDelete?: boolean
   writeOff?: boolean
   confirm?: boolean
+  deleteConfirmation?: boolean
   manageMemberships?: boolean
   removeMemberships?: boolean
   returnBook?: boolean
@@ -1096,6 +1097,7 @@ export interface BookHistoryEntry {
   actor_id: number | null
   actor_name: string | null
   action: string
+  action_label?: string
   action_date: string | null
   action_date_formatted: string | null
   meta: Record<string, unknown> | null

@@ -148,6 +148,76 @@ test('a confirmation can be soft deleted and the deletion is written to history'
             ->exists())->toBeTrue();
 });
 
+test('the copy detail exposes the last confirmation and the confirm ability', function () {
+    $library = confirmationLibrary();
+    $admin = User::factory()->superAdmin()->create();
+    $this->withSession(['active_library_id' => $library->id]);
+    $copy = confirmationCopy(confirmationBook($library));
+
+    $confirmation = BookCopyConfirmation::factory()->forCopy($copy)->create([
+        'confirmed_on' => '2026-03-05',
+        'created_by_id' => $admin->id,
+    ]);
+
+    $this->actingAs($admin)->getJson(
+        "/api/v1/book-copies/{$copy->id}",
+        confirmationHeaders(),
+    )->assertOk()
+        ->assertJsonPath('data.last_confirmation.id', $confirmation->id)
+        ->assertJsonPath('data.last_confirmation.confirmed_on', '2026-03-05')
+        ->assertJsonPath('data.last_confirmation.created_by', $admin->displayName())
+        ->assertJsonPath('data.can.confirm', true)
+        ->assertJsonPath('data.can.deleteConfirmation', true);
+});
+
+test('confirmation history lists previous confirmations newest first', function () {
+    $library = confirmationLibrary();
+    $admin = User::factory()->superAdmin()->create();
+    $this->withSession(['active_library_id' => $library->id]);
+    $copy = confirmationCopy(confirmationBook($library));
+
+    $older = BookCopyConfirmation::factory()->forCopy($copy)->create(['confirmed_on' => '2026-01-10']);
+    $newer = BookCopyConfirmation::factory()->forCopy($copy)->create(['confirmed_on' => '2026-02-10']);
+    $deleted = BookCopyConfirmation::factory()->forCopy($copy)->create(['confirmed_on' => '2026-03-10']);
+    $deleted->update(['deleted_by_id' => $admin->id]);
+    $deleted->delete();
+
+    $this->actingAs($admin)->getJson(
+        "/api/v1/book-copies/{$copy->id}/confirmations",
+        confirmationHeaders(),
+    )->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $newer->id)
+        ->assertJsonPath('data.1.id', $older->id);
+});
+
+test('only library admins and superadmins can remove confirmations', function () {
+    $library = confirmationLibrary();
+    $librarian = confirmationStaff($library);
+    $libraryAdmin = confirmationStaff($library, LibraryRole::LibraryAdmin);
+    $this->withSession(['active_library_id' => $library->id]);
+    $copy = confirmationCopy(confirmationBook($library));
+
+    $librarianConfirmation = BookCopyConfirmation::factory()->forCopy($copy)->create();
+    $adminConfirmation = BookCopyConfirmation::factory()->forCopy($copy)->create();
+
+    $this->actingAs($librarian)->deleteJson(
+        "/api/v1/book-copies/{$copy->id}/confirmations/{$librarianConfirmation->id}",
+        [],
+        confirmationHeaders(),
+    )->assertForbidden();
+
+    expect(BookCopyConfirmation::find($librarianConfirmation->id))->not->toBeNull();
+
+    $this->actingAs($libraryAdmin)->deleteJson(
+        "/api/v1/book-copies/{$copy->id}/confirmations/{$adminConfirmation->id}",
+        [],
+        confirmationHeaders(),
+    )->assertNoContent();
+
+    expect(BookCopyConfirmation::find($adminConfirmation->id))->toBeNull();
+});
+
 test('lookup finds a copy by barcode and returns revision flags', function () {
     $library = confirmationLibrary();
     $admin = User::factory()->superAdmin()->create();

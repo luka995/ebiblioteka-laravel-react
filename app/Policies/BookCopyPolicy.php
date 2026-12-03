@@ -52,6 +52,11 @@ class BookCopyPolicy
         return $this->inScope($actor, $copy);
     }
 
+    public function deleteConfirmation(User $actor, BookCopy $copy): bool
+    {
+        return $actor->isSuperAdmin() || $actor->isLibraryAdminIn($copy->library_id);
+    }
+
     public function syncInventory(User $actor): bool
     {
         return $actor->isStaff();

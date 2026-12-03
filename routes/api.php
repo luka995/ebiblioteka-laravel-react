@@ -267,7 +267,7 @@ Route::prefix('v1')->middleware('auth')->group(function (): void {
     Route::controller(BookCopyConfirmationsController::class)->prefix('book-copies/{bookCopy}/confirmations')->group(function (): void {
         Route::get('/', 'index')->middleware('can:view,bookCopy');
         Route::post('/', 'store')->middleware('can:confirm,bookCopy');
-        Route::delete('/{confirmation}', 'destroy')->middleware('can:confirm,bookCopy');
+        Route::delete('/{confirmation}', 'destroy')->middleware('can:deleteConfirmation,bookCopy');
     });
     Route::apiResource('book-copies', BookCopiesController::class)
         ->only(['index', 'show', 'destroy'])

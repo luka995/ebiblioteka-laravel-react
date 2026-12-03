@@ -365,10 +365,12 @@ export function RevisionPage() {
                     <Badge variant={item.kind === 'confirmed' ? 'default' : 'destructive'}>
                       {t(item.kind === 'confirmed' ? 'revision.confirmedBadge' : 'revision.writeOffBadge')}
                     </Badge>
-                    <Button variant="ghost" size="sm" onClick={() => void undo(item)}>
-                      <Undo2 />
-                      {t('revision.undo')}
-                    </Button>
+                    {item.kind === 'write_off_created' || item.copy.can?.deleteConfirmation ? (
+                      <Button variant="ghost" size="sm" onClick={() => void undo(item)}>
+                        <Undo2 />
+                        {t('revision.undo')}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               ))}

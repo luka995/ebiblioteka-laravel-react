@@ -1020,6 +1020,19 @@
       "selectWriteOffReason": "Izaberite najmanje jedan razlog.",
       "writeOffBorrowedHint": "Kopija je pozajmljena i ne može se otpisati dok se ne razduži.",
       "writeOffReservedHint": "Kopija je rezervisana i ne može se otpisati.",
+      "confirmTitle": "Potvrda ispravnosti",
+      "confirmAction": "Potvrdi ispravnost",
+      "confirmDate": "Datum potvrde",
+      "confirmed": "Kopija je potvrđena.",
+      "lastConfirmation": "Poslednja potvrda",
+      "notConfirmed": "Još nije potvrđena",
+      "confirmRecErrorHint": "Rešite grešku u zapisu pre potvrde ove kopije.",
+      "previousConfirmations": "Prethodne potvrde",
+      "previousConfirmationsEmpty": "Nema prethodnih potvrda.",
+      "removeConfirmation": "Ukloni potvrdu",
+      "removeConfirmationTitle": "Ukloniti potvrdu?",
+      "removeConfirmationDescription": "Potvrda od {{date}} biće obrisana iz istorije kopije.",
+      "confirmationRemoved": "Potvrda ispravnosti je uklonjena.",
       "occurredAt": "Datum otpisa",
       "recErrorTitle": "Pogrešno zavedena",
       "recErrorAction": "Pogrešno zavedena",
@@ -1219,7 +1232,12 @@
       "reservation_expired": "Istek rezervacije",
       "reservation_fulfilled": "Realizovana rezervacija",
       "borrow": "Pozajmica",
-      "return": "Razduživanje"
+      "return": "Razduživanje",
+      "copy_confirmed": "Potvrđena ispravnost",
+      "copy_confirmation_deleted": "Obrisana potvrda",
+      "write_off_created": "Otpis",
+      "write_off_cancelled": "Poništen otpis",
+      "write_off_reasons_changed": "Izmenjeni razlozi otpisa"
     }
   },
   "libraryRequests": {

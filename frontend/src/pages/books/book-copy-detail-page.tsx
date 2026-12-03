@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArchiveX, ArrowLeft, BookCheck, FileDown, History, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
+import { ArchiveX, ArrowLeft, BookCheck, CheckCircle2, FileDown, History, Pencil, Plus, Printer, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiPaths, ApiError } from '@/lib/api'
 import { Badge } from '@/components/ui/badge'
@@ -21,7 +21,7 @@ import {
 import { PageLoader } from '@/components/ui/loader'
 import { BookCopyEditModal } from '@/components/books/book-copy-edit-modal'
 import { BookCopyQuickAddModal } from '@/components/books/book-copy-quick-add-modal'
-import { BookCopyRecErrorDialog, BookCopyWriteOffDialog } from '@/components/books/book-copy-action-dialogs'
+import { BookCopyConfirmationDialog, BookCopyRecErrorDialog, BookCopyWriteOffDialog } from '@/components/books/book-copy-action-dialogs'
 import { BookCopyBarcodePrintModal } from '@/components/books/book-copy-barcode-print-modal'
 import { IssueLoanModal } from '@/components/borrows/issue-loan-modal'
 import { useAuth } from '@/hooks/useAuth'
@@ -71,6 +71,7 @@ export function BookCopyDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false)
   const [writeOffOpen, setWriteOffOpen] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [recErrorOpen, setRecErrorOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -119,6 +120,8 @@ export function BookCopyDetailPage() {
   const manual = copy.inv_number_auto === false
   const canUpdate = copy.can?.update ?? false
   const canWriteOff = copy.can?.writeOff ?? false
+  const canConfirm = copy.can?.confirm ?? false
+  const confirmHint = copy.rec_error ? t('books.copies.confirmRecErrorHint') : undefined
   const writeOffHint = copy.borrowed
     ? t('books.copies.writeOffBorrowedHint')
     : copy.reserved
@@ -178,6 +181,14 @@ export function BookCopyDetailPage() {
               <FileDown />
               {t('books.copies.recErrorAction')}
             </Button>
+          ) : null}
+          {canConfirm && copy.status !== 'written_off' ? (
+            <span title={confirmHint} className="inline-flex">
+              <Button variant="brand" onClick={() => setConfirmOpen(true)} disabled={copy.rec_error}>
+                <CheckCircle2 />
+                {t('books.copies.confirmAction')}
+              </Button>
+            </span>
           ) : null}
           {canWriteOff && copy.status !== 'written_off' ? (
             <span title={writeOffHint} className="inline-flex">
@@ -278,6 +289,17 @@ export function BookCopyDetailPage() {
             <Field label={t('books.copies.reserved')} value={yesNo(copy.reserved)} />
             <Field label={t('books.copies.recError')} value={yesNo(copy.rec_error)} />
             <Field label={t('books.copies.recErrorNotice')} value={copy.rec_error_notice} />
+            <Field
+              label={t('books.copies.lastConfirmation')}
+              value={
+                copy.last_confirmation
+                  ? [
+                      copy.last_confirmation.confirmed_on_formatted,
+                      copy.last_confirmation.created_by,
+                    ].filter(Boolean).join(' · ')
+                  : t('books.copies.notConfirmed')
+              }
+            />
           </dl>
         </CardContent>
       </Card>
@@ -321,7 +343,7 @@ export function BookCopyDetailPage() {
                 <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium">
-                      {t(`bookHistory.actions.${entry.action}`, { defaultValue: entry.action })}
+                      {t(`bookHistory.actions.${entry.action}`, { defaultValue: entry.action_label ?? entry.action })}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {entry.user_name ?? '—'} · {entry.actor_name ?? t('bookHistory.system')}
@@ -366,6 +388,16 @@ export function BookCopyDetailPage() {
           copy={copy}
           bookId={copy.book_id}
           onClose={() => setWriteOffOpen(false)}
+          onSuccess={refresh}
+        />
+      ) : null}
+
+      {confirmOpen ? (
+        <BookCopyConfirmationDialog
+          open
+          copy={copy}
+          bookId={copy.book_id}
+          onClose={() => setConfirmOpen(false)}
           onSuccess={refresh}
         />
       ) : null}
